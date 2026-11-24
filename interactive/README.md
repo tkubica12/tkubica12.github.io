@@ -10,6 +10,8 @@ Current rules:
 - Shared generation assets live with the generator skill in `.agents\skills\interactive-article-generator\assets\`.
 - Generated public output is written to `_site\`; the classic Jekyll blog is built under `_site\classic\`.
 - Generated snapshots are source artifacts, but prose and structure should still be changed in the `.article.md` source first and regenerated from the skill contract.
+- For local review, `python tools\generate_interactive_site.py --preview-drafts` includes Czech drafts and their English snapshots when a translation exists. Neither language belongs in the public indexes until publication.
+- English translations show a translation notice by default. To omit only that callout for an individual article, set `show_translation_notice: false` in its English front matter; keep the translation metadata and Czech navigation link.
 - The generated root index uses relative links, newest-first cards, collapsed search, collapsed theme cards, and batched archive reveal for larger article counts.
 - Public article pages are patched so the first main card is open by default and later cards start collapsed.
 

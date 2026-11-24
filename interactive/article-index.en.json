@@ -63,6 +63,31 @@
   ],
   "articles": [
     {
+      "slug": "digital-worker-hermes-na-azure",
+      "year": 2026,
+      "date": "2026-11-24",
+      "title": "How I built a digital coworker on Azure that learns on the job",
+      "eyebrow": "Agents in practice",
+      "subtitle": "For two months, my junior project manager will keep an eye on changes to the project. I’ll walk them through the first one. Next time, I want them to work out who’s affected and whether to get in touch.",
+      "url": "/en/2026/digital-worker-hermes-na-azure/",
+      "summary": "Teaching a digital coworker how a team works: Hermes turns corrections into skills, contacts the right person in Teams and hibernates on Azure between tasks. A channel simulator lets you try it without Teams admin access.",
+      "labels": [
+        "Hermes",
+        "digital worker",
+        "skills",
+        "Microsoft Teams",
+        "Azure Container Apps Sandboxes",
+        "Service Bus"
+      ],
+      "themes": [
+        "ai-agenti-a-kodovani",
+        "osobni-ai-workflow"
+      ],
+      "source_slug": "digital-worker-hermes-na-azure",
+      "translated_from_hash": "492f11c269a3b68fab13e5cd083f56703b3a388f7b6a941b77cc9e7315726d5c",
+      "translation_status": "current"
+    },
+    {
       "slug": "proc-open-source-modely-nejsou-stokrat-levnejsi",
       "year": 2026,
       "date": "2026-09-15",

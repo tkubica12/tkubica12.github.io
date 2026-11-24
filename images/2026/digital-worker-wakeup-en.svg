@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="415" viewBox="0 0 960 415" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">The worker keeps the job; the queue keeps the alarm</title>
+  <desc id="desc">On Tuesday Hermes saves the job and schedules its next occurrence. Hermes and the bridge sleep while waiting. On Thursday a connector wakes the bridge; Hermes checks the revision and executes the job. The bridge delivers the result to the original thread.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#0969a5"/></marker>
+    <style>
+      text{font-family:system-ui,sans-serif;fill:#172b42}.title{font-size:26px;font-weight:700}.day{font-size:15px;font-weight:700;letter-spacing:1.2px;fill:#526579}.label{font-size:18px;font-weight:650}.small{font-size:15px;fill:#344e64}.call{fill:none;stroke:#0969a5;stroke-width:2.6;marker-end:url(#tip)}.axis{fill:none;stroke:#acbdca;stroke-width:1.4;stroke-dasharray:4 5}
+    </style>
+  </defs>
+  <rect width="960" height="415" rx="16" fill="#f4f8fb"/>
+  <text class="title" x="28" y="44">The worker keeps the job; the queue keeps the alarm</text>
+  <rect x="383" y="69" width="177" height="296" rx="11" fill="#e6ecf0"/>
+  <text class="day" x="203" y="95">TUESDAY</text><text class="day" x="412" y="95">IN BETWEEN</text><text class="day" x="594" y="95">THURSDAY</text>
+  <path class="axis" d="M167 150H926M167 236H926M167 324H926"/>
+  <text class="label" x="27" y="156">Hermes</text><text class="label" x="27" y="242">Service Bus</text><text class="label" x="27" y="330">Bridge</text>
+  <rect x="179" y="130" width="155" height="39" rx="8" fill="#e4f3ff" stroke="#5994bc"/><text class="label" x="257" y="156" text-anchor="middle">Save the job</text>
+  <path class="call" d="M257 172V212"/>
+  <rect x="177" y="218" width="166" height="37" rx="8" fill="#fff7e8" stroke="#b58a46"/><text class="small" x="260" y="242" text-anchor="middle">schedule next run</text>
+  <text class="label" x="471" y="142" text-anchor="middle">asleep</text><text class="label" x="471" y="316" text-anchor="middle">asleep</text>
+  <path d="M346 236H586" class="call"/><text class="small" x="470" y="222" text-anchor="middle">only the alarm waits</text>
+  <rect x="592" y="218" width="103" height="37" rx="8" fill="#fff7e8" stroke="#b58a46"/><text class="small" x="643" y="242" text-anchor="middle">due</text>
+  <path class="call" d="M643 258V301"/><text class="small" x="656" y="282">connector</text>
+  <rect x="583" y="305" width="118" height="38" rx="8" fill="white" stroke="#9cb2c5"/><text class="small" x="642" y="330" text-anchor="middle">wake up</text>
+  <path class="call" d="M704 324H753V151H779"/>
+  <rect x="784" y="123" width="153" height="54" rx="8" fill="#e4f3ff" stroke="#5994bc"/><text class="small" x="860" y="145" text-anchor="middle">check revision</text><text class="small" x="860" y="166" text-anchor="middle">and run job</text>
+  <path class="call" d="M861 180V298"/>
+  <rect x="784" y="305" width="153" height="38" rx="8" fill="white" stroke="#9cb2c5"/><text class="small" x="860" y="330" text-anchor="middle">original thread</text>
+  <text class="small" x="28" y="390">Recurring job? Arm only its next occurrence. Neither the prompt nor the reply goes on the queue.</text>
+</svg>

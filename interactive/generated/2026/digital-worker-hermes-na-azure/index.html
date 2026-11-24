@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="cs-CZ">
+<head>
+<script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("clawpilotTheme");
+  const isTheme = (value) => value === "light" || value === "dark";
+  let stored = null;
+  try { stored = localStorage.getItem("interactive-article-theme"); } catch {}
+  const system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", isTheme(requested) ? requested : isTheme(stored) ? stored : system);
+})();
+</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>:root {
+  --cp-bg: #ffffff;
+  --cp-bg-elevated: #f8fafc;
+  --cp-surface: #f6f8fa;
+  --cp-surface-soft: #eef2f6;
+  --cp-panel: #ffffff;
+  --cp-text: #172033;
+  --cp-text-muted: #475569;
+  --cp-text-soft: #64748b;
+  --cp-border: #d8dee9;
+  --cp-border-strong: #b6c2cf;
+  --cp-accent: #0969da;
+  --cp-accent-soft: rgba(9, 105, 218, 0.08);
+  --cp-link: #0969da;
+  --cp-success: #1a7f37;
+  --cp-warning: #9a6700;
+  --cp-danger: #cf222e;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --cp-bg: #0d1117;
+  --cp-bg-elevated: #161b22;
+  --cp-surface: #161b22;
+  --cp-surface-soft: #21262d;
+  --cp-panel: #0d1117;
+  --cp-text: #f0f6fc;
+  --cp-text-muted: #c9d1d9;
+  --cp-text-soft: #8b949e;
+  --cp-border: #30363d;
+  --cp-border-strong: #484f58;
+  --cp-accent: #58a6ff;
+  --cp-accent-soft: rgba(88, 166, 255, 0.13);
+  --cp-link: #58a6ff;
+  --cp-success: #3fb950;
+  --cp-warning: #d29922;
+  --cp-danger: #f85149;
+  color-scheme: dark;
+}</style>
+  <link rel="stylesheet" href="../../assets/interactive-article.css">
+  <link rel="canonical" href="/2026/digital-worker-hermes-na-azure/">
+  <title>Jak jsem na Azure postavil digitálního kolegu, který se učí při práci</title>
+
+<link rel="alternate" hreflang="cs-CZ" href="/2026/digital-worker-hermes-na-azure/">
+<link rel="alternate" hreflang="en" href="/en/2026/digital-worker-hermes-na-azure/">
+<link rel="alternate" hreflang="x-default" href="/2026/digital-worker-hermes-na-azure/">
+</head>
+<body>
+  <div class="ia-controls" aria-label="Ovládání článku">
+    <button class="ia-control" type="button" data-expand-all>Rozbalit vše</button>
+    <button class="ia-control" type="button" data-collapse-all>Sbalit vše</button>
+    <button class="ia-control theme" type="button" data-theme-toggle>Tmavý režim</button>
+  </div>
+  <div class="ia-page">
+    <header class="ia-header">
+      <div class="ia-author-row"><img class="ia-avatar ia-avatar-small" src="../../assets/img/avatar.png" alt="Tomáš Kubica" width="40" height="40" decoding="async"><p class="ia-eyebrow">Agenti v praxi</p></div>
+      <h1 class="ia-title">Jak jsem na Azure postavil digitálního kolegu, který se učí při práci</h1>
+      <p class="ia-subtitle">Na dva měsíce svěřím juniorovi hlídání změn v projektu. První mu ukážu já. U další chci, aby sám poznal, koho se změna týká a jestli mu má napsat.</p>
+      <p class="ia-date"><time datetime="2026-11-24">24. 11. 2026</time></p>
+      <nav class="ia-links" aria-label="Navigace článku">
+<a href="../../">← Všechny interaktivní články</a>
+<a href="./" aria-current="page" lang="cs-CZ" hreflang="cs-CZ">CZ</a>
+<a href="../../en/2026/digital-worker-hermes-na-azure/" lang="en" hreflang="en">EN</a>
+<a href="./source.md">source.md</a>
+<a href="./caveman.md">caveman.md</a>
+</nav>
+    </header>
+    <main id="content">
+      <div class="ia-prose"><p>Představte si, že chystáme uvedení produktu a na příští dva měsíce mi do týmu nastupuje junior project manager. První den mu ukážu plán, kde najde schválené změny a kdo po kom přebírá práci. „Když se něco posune, zajímá mě hlavně to, kdo kvůli tomu bude muset něco udělat jinak. Tomu můžeš napsat. Nový termín můžeš navrhnout, ale potvrdit ho smí až člověk, který za něj odpovídá.“ Stejně chci zaučit i digitálního kolegu. Vznikne z popisu role, dostane vlastní identitu a způsob práce pro tenhle projekt si může sám uložit jako skill. Nechci ho pokaždé zadávat do promptu znovu.</p>
+<p>Řekněme, že při první změně rozešle upozornění celému týmu. Opravím ho: „Copywriter potřebuje vědět o změně slíbené funkce, ne o každém přesunu interní porady.“ O tři týdny později při pravidelné kontrole porovná schválený rozsah s podklady pro web. Jedna funkce z vydání opravdu vypadla, v návrhu stránky ale pořád je. Teď dává smysl, aby sám napsal copywriterovi do Teams: „V plánu už tahle funkce není, v textu na web ještě ano. Tady jsou oba zdroje.“ Nikdo ho zrovna neoznačil a já mu nemusel znovu vysvětlovat, proč na tom záleží.</p>
+<p>Na „každý čtvrtek mi shrň plán“ mi stačí scheduled prompt v Copilotu. V <a href="https://github.com/tkubica12/agent-demos/tree/main/autopilots-on-azure">autopilots-on-azure</a> zkouším něco jiného: <strong>předat agentovi kus práce a mít možnost ho tu práci naučit</strong>. Pojďme se podívat, co jsem pro takového kolegu postavil.</p></div>
+<section class="ia-group" id="prace">
+  <h2 class="ia-group-title">Komu jsem vlastně zadal práci?</h2>
+  <div class="ia-card-list">
+    <article class="ia-card is-open" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="true"
+          aria-controls="card-01" data-ia-card-button>
+    <span class="ia-card-num">01</span>
+    <span class="ia-card-title">Čtyři způsoby, jak ohlídat předání práce v týmu</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-01" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Zkusme si na jednom úkolu, který má převzít kolega, ukázat čtyři způsoby práce. Nejsou to čtyři generace, kdy ta novější činí předchozí zbytečnou.</p>
+<table>
+<thead>
+<tr>
+<th>Komu zadám práci</th>
+<th>Co dostanu u stejného úkolu</th>
+<th>Co zbývá na mně</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chatbotovi</td>
+<td>Z poznámek mi řekne, kde chybí vlastník.</td>
+<td>Udělat s odpovědí něco užitečného a později se zeptat znovu.</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td>Po změně stavu pošle upozornění lidem z předem určeného seznamu.</td>
+<td>Určit pravidlo a změnit ho, když se ukáže, že upozorňuji i nesprávné lidi.</td>
+</tr>
+<tr>
+<td>Osobnímu asistentovi</td>
+<td>Na můj pokyn projde podklady, připraví tabulku, klidně i změní dokument mým jménem, pokud smí.</td>
+<td>Obvykle řídím další úkol já; zůstává to moje práce a můj kontext.</td>
+</tr>
+<tr>
+<td>Digital workerovi</td>
+<td>Po dobu projektu sleduje domluvené zdroje. Využije mou minulou opravu, pozná, kdo kvůli změně musí upravit svou část práce, a v mezích zadání ho osloví.</td>
+<td>Zaučit ho, vymezit pravomoci a kontrolovat, že jeho úsudek i naučený postup dávají smysl.</td>
+</tr>
+</tbody>
+</table>
+<p>Pro mě je dobrý test druhá podobná situace: <strong>musím znovu vysvětlit stejnou věc, nebo junior podle mé minulé opravy sám změní postup?</strong> Nejde o počet tool callů ani o to, jestli má chatové okno. Jde o to, kdo mezi interakcemi drží roli, učí se ji dělat líp a pod čí identitou potom jedná. Kategorie se mohou překrývat.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-02" data-ia-card-button>
+    <span class="ia-card-num">02</span>
+    <span class="ia-card-title">Autopilot jako služba nebo vlastní worker?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-02" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Chci-li hotovou službu v Microsoft 365, je tu <a href="https://learn.microsoft.com/en-us/copilot/autopilot/overview">Microsoft Autopilot</a>, od 17. listopadu 2026 postupně dostupný ve Frontier preview. O prostředí pro agenta se stará Microsoft.</p>
+<p>Já jsem pro demo šel cestou open source. Chci rozhodovat, kde poběží runtime, kam z mé sítě uvidí a jaké nástroje dostane. Provozuji ho v Azure a modely beru z Foundry, ale není to podmínka. Jádro, roli i skilly si můžu vzít jinam, připojit <a href="https://hermes-agent.nousresearch.com/docs/getting-started/quickstart/">vlastní model</a> a Azure služby nahradit jejich protějšky.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="turn">
+  <h2 class="ia-group-title">Jak kolega dostává práci a jak se ji učí</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-03" data-ia-card-button>
+    <span class="ia-card-num">03</span>
+    <span class="ia-card-title">Proč jsem zvolil Hermes a oddělil od něj bridge</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-03" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p><a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a> je open-source <strong>harness</strong>: vede agentovu relaci, zavolá zvolený model, provede jeho tool cally a dá mu pracovní adresář, paměť a skilly. Sáhl jsem po něm hlavně proto, že si umí z práce odnést nový postup. Nemusím kvůli tomu psát vlastní učící se smyčku. Tohle je ta část juniora, která běží v jeho sandboxu.</p>
+<p>Teams ale potřebují zvenku dosáhnout na endpoint, i když junior zrovna spí. Proto mají před sebou <strong>bridge neboli gateway</strong>. Není v něm model ani jiná AI komponenta. Ověří volajícího, přečte zprávu, reakci či kliknutí v <a href="https://learn.microsoft.com/en-us/microsoft-365/agents-sdk/activity-protocol">Activity Protocolu</a> a ví, kudy doručit odpověď. Na rozdíl od Hermesu nemusí mít kvůli tomu přístup k projektovým dokumentům na jeho disku. Stejným protokolem mluví <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/toolkit/overview-agents-toolkit">Teams i Microsoft 365 Copilot</a>.</p>
+<figure class="ia-figure">
+<a data-ia-lightbox="" href="../../images/2026/digital-worker-routes-events.svg">
+<img alt="Dvě vstupní cesty: Teams volá bridge přímo přes HTTPS. Asynchronní události, třeba když nastane čas naplánované úlohy, přicházejí ze Service Bus přes managed trigger v ACA Sandboxu. Model ani MCP nástroje se nevolají přes bridge." class="ia-image" loading="lazy" src="../../images/2026/digital-worker-routes-events.svg"/>
+</a>
+<figcaption>Dvě vstupní cesty: Teams volá bridge přímo přes HTTPS. Asynchronní události, třeba když nastane čas naplánované úlohy, přicházejí ze Service Bus přes managed trigger v ACA Sandboxu. Model ani MCP nástroje se nevolají přes bridge.</figcaption>
+</figure>
+<p>Zpráva na OnDemand portu probudí bridge. Ten přes autentizované HTTPS zavolá nativní Hermes <code>/v1/runs</code>, což probudí i runtime. <strong>Bridge nemá přístup k modelu ani k MCP nástrojům.</strong> Model ve Foundry volá Hermes pod managed identitou svého runtimu. U některých MCP nástrojů dnes připojení ještě řeším uvnitř runtimu; cílem je nastavit je v ACA Sandboxu mimo kontejner, aby Hermes nástroj jen použil. Výsledek pošle bridge přes Agents SDK zpět do původní konverzace. Na odpověď v Teams čekám, nikoli ale na to, až si nějaký konektor při příštím pollingu vyzvedne moji otázku.</p>
+<p>Bridge i Hermes se mohou uspat nezávisle. Mohou také být <strong>síťově jinde</strong>: vstupní bridge třeba v DMZ, runtime ve VNetu s privátním DNS a cestou k internímu MCP. Demo má privátní službu pro incidenty a druhou veřejnou pro zásilky. Připojím-li tuto síť k on-prem přes VPN nebo ExpressRoute, můžu stejným vzorem připojit nástroj nad vlastním systémem.</p>
+<p>Oddělené jsou i životní cykly. Změna v doručování karet nevyžaduje měnit juniorovu roli; nová verze Hermesu zase nevyžaduje nového kolegu v Teams. Technicky by jeden bridge mohl směrovat provoz i k více agentům. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0014-per-worker-agent365-blueprints-and-bridges.md">V demu má ale každý worker vlastní bridge</a>. Nemusím tak společnému routeru svěřit rozhodnutí, čí identita smí otevřít čí pracovní prostor.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-04" data-ia-card-button>
+    <span class="ia-card-num">04</span>
+    <span class="ia-card-title">S juniorem se potkávám tam, kde pracuje tým: v Teams</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-04" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Nemusím otevírat další aplikaci. Junior má v Microsoft Agent 365 vlastního <strong>Agent Usera</strong>. Když ho zaučuji, napíšu mu v 1:1 chatu. Když řešíme, kdo má na čí práci navázat, můžu ho v týmovém kanálu označit <code>@Hermes</code> a <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/DEPLOYMENT.md#deployed-checks">odpoví v původním vlákně</a>, kde jeho odpověď vidí i ostatní. A nemusím vždycky začínat já: přes Teams nástroj umí pod svou identitou oslovit konkrétního člověka. Právě tak bych řešil zprávu copywriterovi.</p>
+<p>Jak poznám, že mě slyšel? U podporovaného skupinového požadavku přidá <strong>bridge</strong> hned 👀: „převzal jsem to“. Nemusí čekat, až se probudí Hermes a model něco vygeneruje. Po dokončení nebo chybě oči sundá; v osobním a skupinovém chatu umí ukázat i psaní. Pak je tu jiný druh reakce: <strong>Hermes sám</strong> může dát 👍, když souhlasí, ❤️ na pochvalu nebo 😮, když se dozví něco nečekaného. Vybírá z podporovaných reakcí podle významu sdělení, bridge jeho volbu provede. A někdy je nejlepší reakce <code>NO_RESPONSE</code> a nechat kolegy pokračovat.</p>
+<p>Identitu používám i mimo chat. U dokumentu může přijít notifikace na zmínku v komentáři; odpověď patří do komentáře. U e-mailu má přijít jedna odpověď e-mailem, ne e-mail od Hermesu a ještě kopie od bridge v Teams. Oddělit význam reakce od jejího <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0002-teams-event-routing-and-reactions.md">doručení konkrétním kanálem</a> se vyplatilo už tady.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-05" data-ia-card-button>
+    <span class="ia-card-num">05</span>
+    <span class="ia-card-title">Tři úrovně učení: po rozhovoru, napříč projektem a mezi juniory</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-05" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Ze stejné role v Gitu můžu vytvořit dva juniory. Na začátku mají stejné skilly, ale každý má vlastní historii a vlastní <code>/data/hermes</code>. Když jednoho opravím, chci, aby si to zapamatoval <strong>on</strong>. Jestli jsem právě objevil lepší postup pro všechny, je úplně jiné rozhodnutí.</p>
+<figure class="ia-figure">
+<a data-ia-lightbox="" href="../../images/2026/digital-worker-learning.svg">
+<img alt="Rozhovor i Dreaming mohou změnit postup jednoho juniora. K dalšímu se dostane jen vybraný skill po schválení vlastníkem, review v Gitu a vydání nové verze role." class="ia-image" loading="lazy" src="../../images/2026/digital-worker-learning.svg"/>
+</a>
+<figcaption>Rozhovor i Dreaming mohou změnit postup jednoho juniora. K dalšímu se dostane jen vybraný skill po schválení vlastníkem, review v Gitu a vydání nové verze role.</figcaption>
+</figure>
+<h3>1. Jeden rozhovor: junior si opraví postup</h3>
+<p>„U tohoto projektu uváděj termíny v pražském čase“ je preference do paměti. „Při revizi webu porovnej slíbené funkce se schváleným plánem a ozvi se autorovi jen tehdy, když se textu změna týká“ je postup do projektového skillu. Hermes umí obojí nativně: už během práce nebo při následné reflexi na pozadí může upravit paměť či přes <code>skill_manage</code> zapsat <code>SKILL.md</code>. Postup ho můžu také přímo naučit přes <code>/learn</code>. Až otevřu nový chat přes <code>/new</code>, starý rozhovor nepotřebuje: příslušný skill si načte, když ho potřebuje. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/DEMO.md#2-memory-versus-skills">Rozdíl mezi pamětí a skillem se dá vyzkoušet v demu</a>. Mění se pracovní návod, ne váhy modelu.</p>
+<h3>2. Několik rozhovorů: proč má smysl Dreaming</h3>
+<p>V jednom chatu nebylo jasné, kdo má úkol převzít, ve druhém jsme převzali termín z poznámek, který nikdo nepotvrdil. Teprve vedle sebe vypadají jako dobrý důvod přidat do kontroly otázku „kdo převzetí potvrdil a na kdy?“. K tomu mám vlastní plánovanou úlohu <code>system.dream</code>. Service Bus ji probudí a v <strong>nové relaci Hermesu</strong> se spustí můj <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/blueprints/junior-project-manager/skills/role/dream-reflection/SKILL.md">role skill <code>dream-reflection</code></a>. Má projít několik nedávných relací a jejich výsledky, porovnat je s existujícími skilly a rozhodnout, jestli něco chybí. Plánování a zadání reflexe jsou moje integrace; historii, paměť a nástroje pro změnu skillů poskytuje Hermes. Dreaming nemusí uložit vůbec nic a sám nic neposílá ostatním workerům.</p>
+<h3>3. Více juniorů: co smí ven v Learning Packetu</h3>
+<p>Kontrola potvrzeného příjemce by se hodila i dalším týmům. Naopak komu u nás napsat kvůli textu na web, to je jejich věc. Proto jsem mezi lokální učení a sdílenou roli přidal <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0010-candidate-improvements-and-collective-learning-review.md">Learning Packet a lidské review</a>. Vlastník v osobním chatu otevře <code>/learning</code>, prohlédne si diff a může změnu vrátit, nechat soukromě nebo označit ke sdílení. Teprve schválený a podepsaný packet předá přesnou verzi zobecněného skillu k posouzení. Neobsahuje původní chaty, soubory ani osobní paměť. Pokud změna obstojí v review v Gitu, dostanou ji další junioři při přechodu na nové vydání role. Podpis dokládá, odkud změna přišla, ne že je dobrá.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="cas">
+  <h2 class="ia-group-title">Dvouměsíční role nepotřebuje dva měsíce běžící počítač</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-06" data-ia-card-button>
+    <span class="ia-card-num">06</span>
+    <span class="ia-card-title">Scale to zero: kdo juniora vzbudí na další kontrolu?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-06" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>U agentů se dobře počítají tokeny. Jenže můj junior kromě modelu potřebuje i <strong>vlastní počítač</strong>: tam čte dokumenty, spouští nástroje a mění své skilly. Kvůli izolaci nechci tisíc juniorů se soukromými pracovními adresáři v jednom procesu. Ale ani nechci platit tisíc běžících počítačů v noci, když žádný z nich nemá co dělat. V ACA Sandboxu můžu každému nechat jeho pracovní prostor, mezi úkoly jeho počítač hibernovat a za CPU a RAM zastaveného sandboxu neplatit.</p>
+<p>Teď teprve přijde na řadu práce naplánovaná na čtvrtek. Junior má zkontrolovat, kdo má převzít který úkol a do kdy, a dát výsledek <strong>do stejného vlákna</strong>, ale timer v uspaném procesu nezazvoní. Nechci ani zakládat cloudový job na každé „ozvi se za týden“. Proto jsem cron z Hermesu nevyhodil celý: <strong>Hermes ví co a kdy; Service Bus hlídá, že někdo zazvoní.</strong></p>
+<figure class="ia-figure">
+<a data-ia-lightbox="" href="../../images/2026/digital-worker-wakeup.svg">
+<img alt="Hermes uloží zadání a naplánuje jediný příští termín. Mezitím spí; konektor ho přes bridge probudí a výsledek se vrátí do původního vlákna." class="ia-image" loading="lazy" src="../../images/2026/digital-worker-wakeup.svg"/>
+</a>
+<figcaption>Hermes uloží zadání a naplánuje jediný příští termín. Mezitím spí; konektor ho přes bridge probudí a výsledek se vrátí do původního vlákna.</figcaption>
+</figure>
+<p>Nativní cron si uloží zadání v home workera. Bridge předem sváže relaci s ověřenou konverzací, aby si model nemusel vymýšlet adresáta. Můj <code>CronScheduler</code> provider pošle do fronty daného workera <strong>jedinou scheduled message pro nejbližší výskyt</strong>. V ní je typ, identifikace workera a jobu, revize a čas. Žádný prompt, příloha, výsledek ani token. Uživatel může úlohu změnit či zrušit; i kdyby starý budík závodil se zrušením, jeho revize už nesedí.</p>
+<p>Až zpráva dozraje, vyzvedne ji spravovaný konektor <strong>mimo oba spící procesy</strong>. Zavolá oddělený autentizovaný OnDemand vstup bridge. Zpráva je zatím zamčená (PeekLock), ne smazaná. Bridge udržuje zámek, worker ověří výskyt, provede práci a výsledek doručí přes uloženou vazbu. Trvalý záznam o provedení a doručení rozhoduje, na co se dá při opakované dodávce navázat. Teprve úspěšně zpracovaná položka se potvrdí; u opakování se naplánuje další termín. Polling konektoru může probuzení posunout, takže si z toho neudělám hodiny pro řízení výrobní linky.</p>
+<p>Tohle je můj <strong>společný trigger pro asynchronní integrace</strong>: uživatelský cron, noční reflexe a pozdější pokus o zápis zamčeného dokumentu. Poslední případ je obyčejný stavový automat, takže neplatím další inferenci za otázku „už můžu zapsat?“. Stejným způsobem bych mohl reagovat na změnu v databázi nebo na webhook, který ohlásí nové issue na GitHubu či nový work item v Azure DevOps. Tyhle integrace v demu nemám: pro každou bych přidal adaptér, který pošle do Service Busu zprávu s polem <code>type</code>, a na straně příjemce obsluhu daného typu události. Interaktivní chat ve frontě není. Nejasný externí účinek patří k prověření do dead-letter queue, ne do nekonečného opakování. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0015-service-bus-backed-hermes-cron.md">Rozhodnutí o plánování a chybových stavech</a></p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-07" data-ia-card-button>
+    <span class="ia-card-num">07</span>
+    <span class="ia-card-title">Proč ACA Sandbox, když bych mohl spustit kontejner?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-07" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Každý worker dostane <a href="https://learn.microsoft.com/en-us/azure/container-apps/sandboxes-overview#architecture">vlastní izolovanou microVM</a>, ne jen další adresář vedle jiného workera. Uvnitř jsou jeho procesy, paměť a disk; síťový provoz prochází přes proxy platformy <strong>vně</strong> téhle hranice. Můžu tedy nezávisle řešit dvě otázky: jak rychle juniorův počítač uspat a probudit a co z něj smí ven. Nejdřív to probouzení.</p>
+<p>„Běží to v kontejneru“ ještě neříká, co zaplatím mezi dvěma zprávami a jak dlouho budu po probuzení čekat. U mě Hermes při startu kromě Pythonu a pluginů objevoval jedenáct MCP serverů. V <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0022-memory-suspend-with-native-backups.md#evidence">měření ve Sweden Central</a> na 2 vCPU a 2 GiB se virtuální stroj probudil za méně než sekundu. Jenže od probuzení z <strong>Disk</strong> do připravenosti Hermes API to bylo <strong>17–25 s</strong>, zatímco z <strong>Memory 1,5–2,7 s</strong>. To není čas odpovědi modelu; je to čas, než mu vůbec můžu zadat práci.</p>
+<p>Proto používám Azure Container Apps Sandboxes s OnDemand porty a po pěti minutách nečinnosti nechám sandbox <strong>hibernovat</strong>. Platí pro gateway, runtime i oba ukázkové MCP servery. <a href="https://learn.microsoft.com/en-us/azure/container-apps/sandboxes-overview#lifecycle-states">Dokumentace rozlišuje dva režimy</a>: <code>Disk</code> zachová jen disk, takže Hermes při startu znovu načítá pluginy a hledá MCP servery. <code>Memory</code> uloží do snapshotu disk i obsah RAM a sandbox se zastaví. Po obnovení běží stejný proces dál tam, kde skončil.</p>
+<p>Co když ale Hermes dvacet minut pracuje a z Teams mezitím nepřijde ani zpráva? Odchozí volání modelu ani práce na CPU nevynulují pětiminutový časovač nečinnosti. Proto můj <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/runtimes/hermes/runtime_keepalive.py">keepalive v Hermesu</a> sleduje, kdy skutečně běží volání modelu nebo nástroje. Dokud je taková operace aktivní, posílá zhruba jednou za minutu <code>GET /health</code> na vlastní adresu přes HTTPS vstup sandboxu. Platforma tak vidí příchozí požadavek; volání na <code>localhost</code> by neviděla. Po skončení poslední operace požadavky přestanou a sandbox může zase hibernovat. Aby ho zaseknuté volání nedrželo vzhůru celou noc, platí pro jednu operaci limit 30 minut.</p>
+<p><em>Scale to zero</em> se tady týká nečinného CPU a RAM, ne celé faktury. Storage, Service Bus, registr a monitoring nezmizí.</p>
+<p>Probuzení stejného procesu ale <strong>není záloha</strong>. Hermes má lokální SQLite a jednoho zapisovatele; živou databázi jsem nedal na blobový mount. Při změně home vzniká přibližně jednou za minutu konzistentní nativní backup, hotový archiv se publikuje na Blob volume. Nový prázdný runtime při náhradě sáhne po posledním platném archivu pro téhož workera. Při plánované výměně pořídím ještě poslední zálohu, při havárii mohou poslední změny chybět. I journal bridge má svůj checkpoint. Tím můžu oddělit životnost <strong>procesu</strong>, <strong>pracovního stavu</strong> a <strong>identity</strong>; smazání celé Sandbox Group ovšem smaže i její volume.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-08" data-ia-card-button>
+    <span class="ia-card-num">08</span>
+    <span class="ia-card-title">Co patří za hranici sandboxu: nástroje, secrets a síť</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-08" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>„Přečti stav interních incidentů a k nim veřejně dostupnou evidenci zásilek.“ Na tomhle úkolu se mi pěkně oddělily tři věci. <strong>Síť:</strong> incidents MCP je přístupný privátně, shipments MCP přes veřejné HTTPS. <strong>Identita:</strong> oba nástroje autorizují pracovního agenta, ne posledního člověka, který ho zmínil. <strong>Model:</strong> Foundry inference používá managed identity runtimu. Veřejná adresa nedělá z dat veřejná data a privátní DNS není oprávnění.</p>
+<p>U vlastních MCP se managed identity federuje přes blueprint na <strong>Agent Identity</strong>. Pro pracovní Microsoft 365 operace potřebuju něco jiného: delegovaný token pevně daného <strong>Agent Usera</strong>, třeba pro jeho dokumenty. To není přeposlání mého osobního tokenu. Dnes v runtime běží lokální loopback adaptér, který tokeny získá a obnoví; gateway není na cestě od Hermesu k MCP. Proč to ještě řeším sám? App-only token managed identity nevyjadřuje téhož uživatele a lidská connection není identita autonomního juniora. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0012-mcp-identity-and-governance.md">ADR o identitách</a> popisuje i alternativy, které jsem kvůli tomu nezvolil.</p>
+<p><strong>Můj cílový stav</strong> je dostat správu secrets, autentizaci MCP a vynucení egress politiky úplně mimo Hermes. Worker dostane schopnost zavolat konkrétní nástroj, ne jeho dlouhodobý klíč. Sandbox pro to nabízí <a href="https://learn.microsoft.com/en-us/azure/container-apps/sandboxes-egress-policies">egress pravidla, allowlisty a injekci hlaviček ze secretu či managed identity</a>. Platformní konektor už používám pro probouzení ze Service Bus. To ale neznamená, že jsem do konektorů přestěhoval všechny MCP identity nebo že dnešní runtime nepracuje s žádným citlivým údajem. Striktní egress s výchozím zákazem konkrétně používám u generovaných aplikací. U dalších integrací bych začínal otázkou „čí oprávnění nástroj uvidí?“, ne „kam dám API key?“.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="vysledek">
+  <h2 class="ia-group-title">Co po juniorově práci zůstane týmu</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-09" data-ia-card-button>
+    <span class="ia-card-num">09</span>
+    <span class="ia-card-title">Soubor v chatu není totéž co změna původního dokumentu</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-09" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Pokud chci jen jednorázový přehled toho, kdo na čem dál pracuje, může mi stačit příloha. Ve volitelném režimu pro generované soubory Hermes vytvoří skutečný DOCX nebo UTF-8 TXT ve vyhrazeném adresáři tohoto běhu. Runtime soubor uzavře, vystaví jeho identifikátor, velikost a hash; bridge ověří rozsah i obsah a předá <strong>bajty</strong> přes konektor. Žádné „hotovo, stáhni si <code>/tmp/report.docx</code>“ z cizího kontejneru. Výstup má omezenou životnost, nejvýš tři soubory po 10 MiB. Opačným směrem lze zpracovat přiložené DOCX/TXT v privátním tahu bez učení z příloh. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/bridge/generated_files.py">Kontrakt pro soubory</a></p>
+<p>Ale řeknu-li „uprav termín <strong>v původním sdíleném Wordu</strong>“, poslat nový soubor znamená nesplnit zadání. Přišel bych o návaznost odkazů, komentářů a historie. Work IQ MCP používám pro objevování dokumentů a spolupráci, pro přesně řízené čtení a zápis původní položky používám Graph pod Agent Userem. Worker soukromě stáhne dokument, najde správný odstavec podle obsahu, provede změnu, ověří význam i strukturu Open XML a zkusí publikovat se zdrojovým <strong>ETagem</strong>. Mezitím jste soubor upravili vy? Moje starší verze vás nepřepíše; změnu lze znovu aplikovat na aktuální text, jen pokud stále sedí její cíl.</p>
+<p>Při zámku nabídnu v kartě dvě poctivé volby: <strong>zkoušet dál originál</strong>, nebo <strong>poslat výslovně sdílenou kopii</strong>. První volba používá deterministické pokusy přes Service Bus. Pokud ani do 24 hodin zápis neprojde nebo už změnu nejde bezpečně přenést, přijde také kopie, jasně označená jako kopie. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0019-durable-document-publish-and-interactive-choice.md">Jak je řešené publikování a konflikt</a></p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-10" data-ia-card-button>
+    <span class="ia-card-num">10</span>
+    <span class="ia-card-title">Od potvrzení po interaktivní plánovač: Adaptive Cards a HTML widgety v chatu</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-10" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p><strong>Adaptive Card</strong> volím tam, kde na kliknutí opravdu záleží. Třeba „zkoušet dál originál“ má přesně definovaný účinek. Model může navrhnout čitelný obsah, ne si vymyslet ID operace a callback, který ji schválí. Bridge sestaví známou akci, ověří člověka, konverzaci a platnost a dvojklik neprovede tutéž operaci dvakrát. Pro informační kartu naopak nepotřebuji obětovat všechnu volnost formátování.</p>
+<p><strong>HTML widget</strong> bych zvolil pro „ukaž, co se změní, když posuneme termín“. To si chci zkusit hned, bez nové inference při každém posunu. Hermes má mnou přidaný skill <code>teams-html-widget</code>: generuje HTML, CSS a JavaScript, bridge přidá handshake a hlášení velikosti pro hostitele. Posílá ho jako zprávu <code>extendedmarkdown</code> s blokem <code>html-widget</code>, ne jako přílohu nebo veřejný web. Výpočet a filtrování běží v izolovaném iframe bez volného síťového přístupu. Teprve explicitní výběr se může vrátit přes <code>autopilot.widget.submit</code> do původní relace. Platí 30 minut, nejvýše pro jedno pokračování; není to pravomoc nakupovat ani spustit libovolný nástroj.</p>
+<p>Tady mám i méně suchý příklad než přehled úkolů. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/DEPLOYMENT.md#generated-html-widgets-and-hermes-selections">V reálném 1:1 chatu Teams ve webovém Chrome</a> Hermes vygeneroval plánovač výletu. Po přepnutí na čtyři lidi, rozpočet 5 000 Kč a kulturu widget sám přepočítal cenu na 3 100 Kč. Po odeslání výběru Hermes ve stejném chatu spočítal 775 Kč na osobu a 1 900 Kč rezervu. Tlačítko tedy neskončilo jen animací. Tohle mám ověřené v osobním chatu ve webovém klientovi, ne na mobilu, desktopu nebo v kanálu.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-11" data-ia-card-button>
+    <span class="ia-card-num">11</span>
+    <span class="ia-card-title">Aplikace pro celý tým: vlastní sandbox nebo Copilot Managed Runtime?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-11" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Řekněme, že copywriter už nechce pokaždé hledat zprávu v chatu. Chce si kdykoli otevřít přehled změn, vyfiltrovat ty, které se týkají webu, a stejný odkaz poslat kolegyni. To už není widget pro jeden rozhovor. Potřebuji aplikaci s vlastní adresou a rozhodnutí, <strong>kdo ji smí otevřít</strong>. Vyzkoušel jsem dvě cesty.</p>
+<h3>Vlastní kontejner: přihlášení neprogramuje agent</h3>
+<p>V <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/adr/0020-adaptive-cards-generated-web-apps-and-mcp-apps.md">implementaci v repozitáři</a> Hermes napíše a otestuje kód. Gateway aplikaci nasadí do samostatného child Sandboxu, <strong>ne</strong> do toho, kde junior drží své pracovní soubory. Na vstupu nastaví Entra přihlášení a povolené účastníky. Když kolegyně otevře URL, nejprve ji ověří platforma na OnDemand portu; až potom přijde požadavek ke kódu aplikace. Nemusím věřit tomu, že junior v každé vygenerované aplikaci bezchybně napíše login. Oprávnění k jednotlivým datům tím samozřejmě nezmizela.</p>
+<p>Prohlížeč jde přímo na aplikaci, ne přes model. Odchozí síťový provoz je ve výchozím stavu zakázaný. Po pěti minutách nečinnosti se aplikace uspí, standardně se 24 hodin po uspání smaže; vlastník ji kartou prodlouží nebo smaže bez další inference. Stejný web bych mohl spustit třeba ve vlastním Kubernetes. Musel bych ale sám zařídit srovnatelnou izolaci, přihlášení před aplikací i její životní cyklus.</p>
+<h3>Copilot Managed Runtime: web jako interní aplikace v Microsoft 365</h3>
+<p>Pokud jde o interní jednostránkovou aplikaci, můžu předat vlastní sestavený web do <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot-managed-runtime/architecture">Copilot Managed Runtime</a>. Nemusí ho napsat Microsoft Copilot Code, klidně to může udělat Hermes a přes SDK publikovat. Přihlášení uživatelů přes Entra, načtení aplikace a pravidla tenantu pro konektory a sdílení řeší spravovaný hostitel. Administrátor aplikaci <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot-managed-runtime/overview">vidí v inventáři Microsoft 365</a>. Ve svém tenantu jsem samostatně ověřil publikování a sdílení vlastní aplikace.</p>
+<p>Za mě rozhoduje výsledek: pro interní web nad schválenými M365 konektory dává smysl provoz přenechat Microsoftu. Když potřebuji vlastní serverový proces, privátní síť nebo chci kód provozovat i jinde, volím kontejner. Ani jedna možnost ze mě nesnímá rozhodnutí, komu dám přístup a kdo aplikaci převezme, pokud přežije původní projekt.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="simulator">
+  <h2 class="ia-group-title">Jak si to vyzkoušet</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-12" data-ia-card-button>
+    <span class="ia-card-num">12</span>
+    <span class="ia-card-title">Nemám práva správce v Teams. Co si můžu vyzkoušet i tak?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-12" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Kvůli otázce „když kliknu na kartu, vrátí se odpověď do správného vlákna?“ se mi nechce začínat žádostí o změnu nastavení tenantu. Proto jsem postavil <a href="https://github.com/tkubica12/agent-demos/tree/main/autopilots-on-azure/chat-simulator">Agent Chat Simulator</a>. Není to klient Microsoftu ani zadní vrátka do firemních Teams. Je to moje webová aplikace, která při testování <strong>hraje roli kanálu Teams</strong>. Pošle na bridge zprávu ve formátu Activity Protocol a přijme odpověď přes Connector API. Simuluji tedy prostředníka, ne inteligenci juniora: jestli má odpovídat Hermes, musím připojit jeho skutečný endpoint.</p>
+<figure class="ia-figure">
+<a data-ia-lightbox="" href="../../images/2026/agent-chat-simulator.png">
+<img alt="Agent Chat Simulator v režimu DEMO: Alice a Bob sdílejí testovací soubor Wordu a kartu s tlačítkem Approve. Jde o simulátor, ne o snímek z Teams." class="ia-image" loading="lazy" src="../../images/2026/agent-chat-simulator.png"/>
+</a>
+<figcaption>Agent Chat Simulator v režimu DEMO: Alice a Bob sdílejí testovací soubor Wordu a kartu s tlačítkem Approve. Jde o simulátor, ne o snímek z Teams.</figcaption>
+</figure>
+<p><strong>Bez přístupu k nastavení tenantu</strong> bych začal lokálně. V adresáři <code>chat-simulator</code> je <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/chat-simulator/README.md#run-and-build">návod ke spuštění</a>; místo výchozího přihlášení přes Entra zvolím výslovně <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/chat-simulator/README.md#explicit-expiring-demo-mode">časově omezený režim DEMO</a>. Nastavím vlastní přístupový kód, konec platnosti nejvýš za 30 dní a potvrzení <code>test-data-only</code>. Kód <strong>neověřuje identitu</strong>: kdo ho zná, může si zvolit libovolné jméno. Používám tedy jen smyšlené lidi a soubory. Pro zapojení workera zaregistruji v simulátoru jeho bridge <code>/api/messages</code> a na obou stranách nastavím shodný klíč pro tento demo kanál. Samotným spuštěním UI mi model ani agent nevznikne.</p>
+<p>První pokus bych udělal ve dvou krocích: napsat agentovi v 1:1 a pak ho zmínit v týmovém vlákně. Objeví se odpověď tam, kam patří? Co se stane, když na jeho kartě kliknu na tlačítko? Takhle můžu ladit i reakce, přílohy a HTML widgety, aniž bych publikoval balíček do Microsoft 365. <strong>Co tím neověřím:</strong> jestli můj tenant povolí produkční identitu a oprávnění, jak se zachová skutečný klient Teams nebo zda půjde zapsat dokument přes Graph či Work IQ. K tomu pořád potřebuji příslušné služby. <a href="https://github.com/tkubica12/agent-demos/blob/main/autopilots-on-azure/docs/simulator-deployment.md">Varianta s reálným Hermesem v Azure</a> zase potřebuje vlastní cloudové prostředí a model, ale nepotřebuje Agent 365 ani publikování do Teams.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-closing" aria-label="Závěr">
+  <div class="ia-quote ia-prose">
+    <p>Za mě se digitální kolega pozná, až se v projektu zase něco změní: <strong>to, co jsem ho minule naučil, dnes sám použije a ozve se tomu, kdo na změnu potřebuje reagovat</strong>.</p>
+  </div>
+</section>
+    </main>
+    <footer class="ia-footer">
+<div class="ia-article-nav">
+  <a href="../../">← Všechny interaktivní články</a>
+</div>
+
+<p>Agent-friendly verze: <a href="./source.md">source.md</a> · <a href="./caveman.md">caveman.md</a> · <a href="https://github.com/tkubica12" rel="noopener">GitHub</a> · <a href="https://github.com/tkubica12/tkubica12.github.io" rel="noopener">zdroj webu</a></p>
+</footer>
+  </div>
+  <script src="../../assets/interactive-article.js"></script>
+</body>
+</html>

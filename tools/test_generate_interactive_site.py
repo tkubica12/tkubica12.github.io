@@ -1,6 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import generate_interactive_site as site
 
@@ -28,6 +29,44 @@ class ArticlePublicationTests(unittest.TestCase):
         self.assertIn("Machine translation from Czech", rendered)
         for _ in range(3):
             self.assertEqual(site.patch_translation_notice(rendered, self.article, sources), rendered)
+
+    def test_article_can_hide_only_its_translation_notice(self) -> None:
+        page = '<header><a hreflang="cs-CZ" href="../../../2026/test/">CZ</a></header>\n<main>Text</main>'
+        sources = {self.article.slug: self.article}
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "source.md"
+            source.write_text("---\ntranslation: machine\n---\nText", encoding="utf-8")
+            self.assertTrue(site.translation_notice_enabled(source))
+            with_notice = site.patch_translation_notice(page, self.article, sources)
+            source.write_text("---\ntranslation: machine\nshow_translation_notice: false\n---\nText", encoding="utf-8")
+            show = site.translation_notice_enabled(source)
+            for snapshot in (page, with_notice):
+                self.assertEqual(site.patch_translation_notice(snapshot, self.article, sources, show=show), page)
+
+    def test_bilingual_draft_preview_and_cleanup(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            generated = root / "generated"
+            translations = root / "translations"
+            output = root / "output"
+            page = Path("2026") / "draft"
+            en_page = Path("en") / page
+            translation = (translations / en_page).with_suffix(".article.md")
+            translation.parent.mkdir(parents=True)
+            translation.touch()
+            for path in (page, en_page):
+                (generated / path).mkdir(parents=True)
+                (generated / path / "source.md").write_bytes(b"# Draft\n")
+            data = {"draft": {"slug": "draft", "date": "2026-11-24", "published": "false"}}
+            with patch.object(site, "GENERATED_ROOT", generated), patch.object(
+                site, "TRANSLATION_ROOT", translations
+            ), patch.object(site, "source_articles", return_value=data):
+                site.copy_unpublished_preview_files(output, "/")
+                for path in (page, en_page):
+                    self.assertEqual((output / path / "source.md").read_bytes(), b"# Draft\n")
+                site.remove_unpublished_outputs(output)
+                self.assertFalse((output / page).exists())
+                self.assertFalse((output / en_page).exists())
 
     def test_copy_preserves_bytes_and_rewrites_legacy_links(self) -> None:
         for newline in ("\n", "\r\n"):

@@ -63,6 +63,28 @@
   ],
   "articles": [
     {
+      "slug": "digital-worker-hermes-na-azure",
+      "year": 2026,
+      "date": "2026-11-24",
+      "title": "Jak jsem na Azure postavil digitálního kolegu, který se učí při práci",
+      "eyebrow": "Agenti v praxi",
+      "subtitle": "Na dva měsíce svěřím juniorovi hlídání změn v projektu. První mu ukážu já. U další chci, aby sám poznal, koho se změna týká a jestli mu má napsat.",
+      "url": "/2026/digital-worker-hermes-na-azure/",
+      "summary": "Jak naučit digitálního kolegu práci v týmu: Hermes si z oprav vytváří skilly, v Teams osloví správného člověka a mezi úkoly hibernuje v Azure. Součástí dema je i simulátor pro zkoušení bez práv správce Teams.",
+      "labels": [
+        "Hermes",
+        "digital worker",
+        "skills",
+        "Microsoft Teams",
+        "Azure Container Apps Sandboxes",
+        "Service Bus"
+      ],
+      "themes": [
+        "ai-agenti-a-kodovani",
+        "osobni-ai-workflow"
+      ]
+    },
+    {
       "slug": "proc-open-source-modely-nejsou-stokrat-levnejsi",
       "year": 2026,
       "date": "2026-09-15",

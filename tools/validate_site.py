@@ -11,6 +11,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
+from generate_interactive_site import translation_notice_enabled
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE_ROOT = ROOT / "_site"
@@ -186,7 +188,13 @@ def validate_english_layer(cs_articles: list[dict[str, object]], errors: list[st
         validate_article_navigation(html_path, slug, errors)
         html_text = html_path.read_text(encoding="utf-8")
         require('html lang="en"' in html_text, f"{slug}: English article must use lang=\"en\".", errors)
-        require("ia-translation-notice" in html_text, f"{slug}: English article is missing the machine translation notice.", errors)
+        source_path = article_dir / "source.md"
+        if source_path.is_file():
+            require(
+                ("ia-translation-notice" in html_text) == translation_notice_enabled(source_path),
+                f"{slug}: English article translation notice does not match its source settings.",
+                errors,
+            )
         require('hreflang="en"' in html_text, f"{slug}: English article is missing hreflang=en.", errors)
         require('hreflang="cs-CZ"' in html_text, f"{slug}: English article is missing hreflang=cs-CZ.", errors)
         require('hreflang="x-default"' in html_text, f"{slug}: English article is missing hreflang=x-default.", errors)

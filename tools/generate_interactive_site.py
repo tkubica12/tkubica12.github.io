@@ -15,7 +15,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -508,7 +508,7 @@ def copy_article_files(
                     path.write_bytes(text.encode("utf-8"))
 
 
-def remove_unpublished_outputs(output_root: Path) -> None:
+def draft_page_paths() -> Iterator[Path]:
     for metadata in source_articles(include_unpublished=True).values():
         if is_published_source(metadata):
             continue
@@ -516,34 +516,35 @@ def remove_unpublished_outputs(output_root: Path) -> None:
         slug = metadata.get("slug", "")
         if not date or not slug:
             continue
-        stale_dir = output_root / date[:4] / slug
-        if stale_dir.is_dir():
-            shutil.rmtree(stale_dir)
+        yield Path(date[:4]) / slug
+        yield Path("en") / date[:4] / slug
+
+
+def remove_unpublished_outputs(output_root: Path) -> None:
+    for path in draft_page_paths():
+        if (output_root / path).is_dir():
+            shutil.rmtree(output_root / path)
 
 
 def copy_unpublished_preview_files(output_root: Path, public_base: str) -> None:
-    for metadata in source_articles(include_unpublished=True).values():
-        if is_published_source(metadata):
+    for path in draft_page_paths():
+        if path.parts[0] == "en" and not (TRANSLATION_ROOT / path).with_suffix(".article.md").is_file():
             continue
-        date = metadata.get("date", "")
-        slug = metadata.get("slug", "")
-        if not date or not slug:
-            continue
-        year = date[:4]
-        source_dir = GENERATED_ROOT / year / slug
+        source_dir = GENERATED_ROOT / path
         if not source_dir.is_dir():
             raise FileNotFoundError(
-                f"Draft preview for {slug} needs generated artifacts in {source_dir.relative_to(ROOT)}"
+                f"Draft preview for {path} needs generated artifacts in {source_dir.relative_to(ROOT)}"
             )
-        article_dir = output_root / year / slug
+        article_dir = output_root / path
         shutil.copytree(source_dir, article_dir, dirs_exist_ok=True)
-        public_url = join_url(public_base, year, slug)
-        legacy_url = f"/new/{year}/{slug}/"
+        public_url = join_url(public_base, *path.parts)
+        legacy_url = f"/new/{path.as_posix()}/"
         for filename in ("index.html", "source.md", "caveman.md"):
-            path = article_dir / filename
-            if path.is_file():
-                text = path.read_text(encoding="utf-8").replace(legacy_url, public_url)
-                path.write_text(text, encoding="utf-8")
+            file = article_dir / filename
+            if file.is_file():
+                original = file.read_bytes()
+                if legacy_url.encode() in original:
+                    file.write_bytes(original.replace(legacy_url.encode(), public_url.encode()))
 
 
 def theme_lookup(themes: list[Theme]) -> dict[str, Theme]:
@@ -1024,10 +1025,17 @@ def patch_head_language_metadata(
     return text
 
 
-def patch_translation_notice(text: str, article: Article, cs_by_slug: dict[str, Article]) -> str:
+def translation_notice_enabled(source_path: Path) -> bool:
+    return parse_front_matter(source_path).get("show_translation_notice", "true").lower() != "false"
+
+
+def patch_translation_notice(text: str, article: Article, cs_by_slug: dict[str, Article], *, show: bool = True) -> str:
     source = cs_by_slug.get(article.source_slug or article.slug)
     if not source:
         raise ValueError(f"{article.slug}: translation source article is missing")
+    pattern = r'\n?<aside class="ia-callout warning ia-translation-notice">\s*<p>.*?</p>\s*</aside>'
+    if not show:
+        return re.sub(pattern, "", text, flags=re.DOTALL)
     source_url = f"../../../{source.year}/{source.slug}/"
     notice = f'{e(TRANSLATION_NOTICE_CURRENT)} <a href="{e(source_url)}">original</a>.'
     block = f"""
@@ -1036,7 +1044,7 @@ def patch_translation_notice(text: str, article: Article, cs_by_slug: dict[str, 
 </aside>""".rstrip()
     if 'class="ia-callout warning ia-translation-notice"' in text:
         return re.sub(
-            r'\n?<aside class="ia-callout warning ia-translation-notice">\s*<p>.*?</p>\s*</aside>',
+            pattern,
             block,
             text,
             count=1,
@@ -1044,7 +1052,7 @@ def patch_translation_notice(text: str, article: Article, cs_by_slug: dict[str, 
         )
     if "</header>" not in text:
         raise ValueError(f"{article.slug}: could not insert translation notice")
-    return text.replace("</header>", f"</header>\n{block}", 1)
+    return text.replace("</header>", f"</header>{block}", 1)
 
 
 def patch_article_pages(
@@ -1064,7 +1072,7 @@ def patch_article_pages(
         text = patch_article_avatar(text, article, locale)
         text = patch_article_nav(text, article, locale, translations_by_source, cs_by_slug)
         if locale.code == "en":
-            text = patch_translation_notice(text, article, cs_by_slug)
+            text = patch_translation_notice(text, article, cs_by_slug, show=translation_notice_enabled(path.with_name("source.md")))
         text = normalize_article_card_defaults(text)
         related_item = recommendations.get(article.slug)
         related, reason = related_item if related_item else (None, "")

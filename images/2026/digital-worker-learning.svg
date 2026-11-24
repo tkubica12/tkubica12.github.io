@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="394" viewBox="0 0 960 394" role="img" aria-labelledby="title desc" lang="cs">
+  <title id="title">Jak se z místní zkušenosti může stát sdílený skill</title>
+  <desc id="desc">Běžný rozhovor a plánovaný Dreaming mohou oba změnit místní postup jednoho workera. Teprve po výběru a schválení vlastníkem může podepsaný Learning Packet projít lidským review v Gitu. Jiný worker získá skill až s novou verzí role; historii ani paměť kolegy nedostane.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#0969a5"/></marker>
+    <style>
+      text{font-family:system-ui,sans-serif;fill:#172b42}.title{font-size:26px;font-weight:700}.cap{font-size:14px;font-weight:700;letter-spacing:1px;fill:#526579}.name{font-size:19px;font-weight:650}.small{font-size:15px;fill:#344e64}.flow{fill:none;stroke:#0969a5;stroke-width:2.5;marker-end:url(#tip)}.box{fill:#fff;stroke:#a8bdcf;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect width="960" height="394" rx="16" fill="#f4f8fb"/>
+  <text x="26" y="43" class="title">Jak se z místní zkušenosti může stát sdílený skill</text>
+  <rect x="24" y="71" width="463" height="262" rx="12" fill="#e8f3fb" stroke="#9ebfd3"/>
+  <text x="43" y="102" class="cap">SOUKROMÝ PROSTOR JEDNOHO WORKERA</text>
+  <rect x="42" y="128" width="197" height="62" rx="8" class="box"/>
+  <text x="55" y="154" class="name">1 · Rozhovor</text><text x="55" y="177" class="small">oprava po jednom tahu</text>
+  <rect x="42" y="227" width="197" height="62" rx="8" class="box"/>
+  <text x="55" y="253" class="name">2 · Dreaming</text><text x="55" y="276" class="small">víc relací vedle sebe</text>
+  <path d="M241 159H260V207H278M241 258H260V207" fill="none" stroke="#0969a5" stroke-width="2.5"/>
+  <path d="M274 207H294" class="flow"/>
+  <rect x="300" y="175" width="168" height="65" rx="8" class="box"/>
+  <text x="384" y="203" class="name" text-anchor="middle">Lokální postup</text><text x="384" y="226" class="small" text-anchor="middle">SKILL.md</text>
+  <text x="510" y="102" class="cap">3 · SDÍLENÍ MEZI WORKERY</text>
+  <path d="M470 207H501" class="flow"/>
+  <rect x="508" y="169" width="179" height="76" rx="8" fill="#fff7e8" stroke="#b58a46" stroke-width="1.5"/>
+  <text x="598" y="198" class="name" text-anchor="middle">Vlastník vybírá</text><text x="598" y="223" class="small" text-anchor="middle">a schvaluje packet</text>
+  <path d="M690 207H730" class="flow"/>
+  <rect x="737" y="169" width="196" height="76" rx="8" class="box"/>
+  <text x="835" y="198" class="name" text-anchor="middle">Review v Gitu</text><text x="835" y="223" class="small" text-anchor="middle">nová verze role</text>
+  <path d="M835 247V273" class="flow"/>
+  <rect x="737" y="280" width="196" height="50" rx="8" class="box"/>
+  <text x="835" y="311" class="name" text-anchor="middle">Další worker</text>
+  <text x="26" y="368" class="small">Bez schválení se nic nesdílí. Chatu, dokumentů ani soukromé paměti se přenos netýká.</text>
+</svg>

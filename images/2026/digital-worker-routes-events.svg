@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title desc" lang="cs">
+  <title id="title">Dvě cesty k jednomu workerovi</title>
+  <desc id="desc">Teams přes Agent 365 volá bridge přímo. Asynchronní události ze Service Bus, například termín naplánované úlohy, doručí na bridge managed trigger v ACA Sandboxu. Bridge probouzí Hermes přes HTTPS; přístup k modelu ani k MCP nástrojům nemá.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#0969a5"/></marker>
+    <marker id="wake" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#825216"/></marker>
+    <style>
+      text{font-family:system-ui,sans-serif;fill:#172b42}.title{font-size:27px;font-weight:700}.cap{font-size:14px;font-weight:700;letter-spacing:1.2px;fill:#526579}.name{font-size:21px;font-weight:650}.small{font-size:16px;fill:#344e64}.line{fill:none;stroke:#0969a5;stroke-width:2.7;marker-end:url(#tip)}.timer{fill:none;stroke:#825216;stroke-width:2.7;stroke-dasharray:7 4;marker-end:url(#wake)}.box{fill:white;stroke:#a8bdcf;stroke-width:1.6}
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="16" fill="#f4f8fb"/>
+  <text x="30" y="46" class="title">Dvě cesty k jednomu workerovi</text>
+  <text x="30" y="90" class="cap">VSTUP</text><text x="326" y="90" class="cap">DORUČENÍ</text><text x="623" y="90" class="cap">PROVEDENÍ</text>
+  <rect class="box" x="30" y="119" width="205" height="75" rx="10"/>
+  <text x="47" y="151" class="name">Teams / Agent 365</text><text x="47" y="178" class="small">Activity Protocol</text>
+  <path class="line" d="M239 156H318"/>
+  <rect x="326" y="119" width="185" height="75" rx="10" fill="#e6f2fb" stroke="#5994bc" stroke-width="1.6"/>
+  <text x="344" y="151" class="name">Bridge</text><text x="344" y="178" class="small">ověří a směruje</text>
+  <path class="line" d="M515 156H614"/><text x="563" y="142" text-anchor="middle" class="small">HTTPS</text>
+  <rect x="623" y="119" width="308" height="75" rx="10" fill="#e6f2fb" stroke="#5994bc" stroke-width="1.6"/>
+  <text x="643" y="151" class="name">Hermes</text><text x="643" y="178" class="small">nativní Runs · vlastní stav</text>
+  <path class="line" d="M730 198V231H688V259"/><path class="line" d="M814 198V231H852V259"/>
+  <rect class="box" x="623" y="267" width="130" height="64" rx="9"/><text x="688" y="306" text-anchor="middle" class="name">Model</text>
+  <rect class="box" x="775" y="267" width="156" height="64" rx="9"/><text x="853" y="306" text-anchor="middle" class="name">MCP nástroje</text>
+  <rect x="30" y="267" width="205" height="75" rx="10" fill="#fff7e8" stroke="#b58a46" stroke-width="1.6"/>
+  <text x="47" y="299" class="name">Service Bus</text><text x="47" y="325" class="small">událost</text>
+  <path class="timer" d="M239 304H318"/>
+  <rect x="326" y="267" width="185" height="75" rx="10" fill="#fff7e8" stroke="#b58a46" stroke-width="1.6"/>
+  <text x="344" y="299" class="name">ACA Sandbox</text><text x="344" y="325" class="small">managed trigger</text>
+  <path class="timer" d="M418 263V202"/><text x="432" y="236" class="small">callback</text>
+  <path d="M32 382h39" class="line"/><text x="84" y="388" class="small">přímé volání</text>
+  <path d="M300 382h39" class="timer"/><text x="352" y="388" class="small">probuzení na pozadí</text>
+</svg>
