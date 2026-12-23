@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("clawpilotTheme");
+  const isTheme = (value) => value === "light" || value === "dark";
+  let stored = null;
+  try { stored = localStorage.getItem("interactive-article-theme"); } catch {}
+  const system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", isTheme(requested) ? requested : isTheme(stored) ? stored : system);
+})();
+</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+:root {
+  --cp-bg: #ffffff;
+  --cp-bg-elevated: #f8fafc;
+  --cp-surface: #f6f8fa;
+  --cp-surface-soft: #eef2f6;
+  --cp-panel: #ffffff;
+  --cp-text: #172033;
+  --cp-text-muted: #475569;
+  --cp-text-soft: #64748b;
+  --cp-border: #d8dee9;
+  --cp-border-strong: #b6c2cf;
+  --cp-accent: #0969da;
+  --cp-accent-soft: rgba(9, 105, 218, 0.08);
+  --cp-link: #0969da;
+  --cp-success: #1a7f37;
+  --cp-warning: #9a6700;
+  --cp-danger: #cf222e;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --cp-bg: #0d1117;
+  --cp-bg-elevated: #161b22;
+  --cp-surface: #161b22;
+  --cp-surface-soft: #21262d;
+  --cp-panel: #0d1117;
+  --cp-text: #f0f6fc;
+  --cp-text-muted: #c9d1d9;
+  --cp-text-soft: #8b949e;
+  --cp-border: #30363d;
+  --cp-border-strong: #484f58;
+  --cp-accent: #58a6ff;
+  --cp-accent-soft: rgba(88, 166, 255, 0.13);
+  --cp-link: #58a6ff;
+  --cp-success: #3fb950;
+  --cp-warning: #d29922;
+  --cp-danger: #f85149;
+  color-scheme: dark;
+}
+</style>
+  <link rel="stylesheet" href="../../../assets/interactive-article.css">
+  <title>Tokens for Christmas and the future of software</title>
+<meta name="description" content="I built my own version of chess.com. I think a subscription would have been cheaper. But for how much longer?">
+<link rel="canonical" href="/en/2026/vanocni-tokeny-a-budoucnost-software/">
+
+<link rel="alternate" hreflang="cs-CZ" href="/2026/vanocni-tokeny-a-budoucnost-software/">
+<link rel="alternate" hreflang="en" href="/en/2026/vanocni-tokeny-a-budoucnost-software/">
+<link rel="alternate" hreflang="x-default" href="/2026/vanocni-tokeny-a-budoucnost-software/">
+</head>
+<body>
+  <div class="ia-controls" aria-label="Article controls">
+    <button class="ia-control" type="button" data-expand-all>Expand all</button>
+    <button class="ia-control" type="button" data-collapse-all>Collapse all</button>
+    <button class="ia-control theme" type="button" data-theme-toggle>Dark mode</button>
+  </div>
+  <div class="ia-page">
+    <header class="ia-header">
+      <div class="ia-author-row"><img class="ia-avatar ia-avatar-small" src="../../../assets/img/avatar.png" alt="Tomáš Kubica" width="40" height="40" decoding="async"><p class="ia-eyebrow">AI, subscriptions and custom software</p></div>
+      <h1 class="ia-title">Tokens for Christmas and the future of software</h1>
+      <p class="ia-subtitle">I built my own version of chess.com. I think a subscription would have been cheaper. But for how much longer?</p>
+      <p class="ia-date"><time datetime="2026-12-23">23. 12. 2026</time></p>
+      <nav class="ia-links" aria-label="Article navigation">
+<a href="../../../en/">← All interactive articles</a>
+<a href="../../../2026/vanocni-tokeny-a-budoucnost-software/" lang="cs-CZ" hreflang="cs-CZ">CZ</a>
+<a href="./" aria-current="page" lang="en" hreflang="en">EN</a>
+<a href="./source.md">source.md</a>
+<a href="./caveman.md">caveman.md</a>
+</nav>
+    </header>
+<aside class="ia-callout warning ia-translation-notice">
+  <p>Machine translation from Czech <a href="../../../2026/vanocni-tokeny-a-budoucnost-software/">original</a>.</p>
+</aside>
+    <main id="content">
+      <div class="ia-intro ia-prose">
+<p>I’d like to give you the perspective of someone who, through work, more or less has access to thousands of dollars’ worth of tokens a month (there’s an asterisk, of course). I get to use them both to do my job and to develop my own skills and those of the customers I work with. It’s not the hundreds of thousands of dollars some people get, but it’s not the few tens of dollars a lot of people have to work with either.</p>
+<p>I’m talking about enterprise pricing here, meaning what we actually pay for what we use, with no subsidy. I don’t mean a <a href="/en/2026/subskripce-ve-svete-ai/">consumer subscription</a> where, say, you pay $200, use what would have cost you $5,000 at API list prices, and the company might well be losing money on you.</p>
+<p>Now, if you were going to give me a year of chess.com for Christmas or spend the same money on tokens, which do you think I’d pick?</p>
+
+</div>
+<section class="ia-group" id="tom-suite">
+  <h2 class="ia-group-title">What do I do with all those tokens?</h2>
+  <div class="ia-card-list">
+    <article class="ia-card is-open" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="true"
+          aria-controls="card-01" data-ia-card-button>
+    <span class="ia-card-num">01</span>
+    <span class="ia-card-title">TomSuite</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-01" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Over the last few months I’ve been working on a bunch of things I’ve tentatively dubbed TomSuite. With GitHub Copilot I wrote <a href="https://github.com/tkubica12/ai-outlook">TomLook</a> (my own Outlook, mostly the calendar part), <a href="https://github.com/tkubica12/TomasCommander">Tomas Commander</a> (a two-pane file manager), <a href="https://github.com/tkubica12/tomchess">an alternative to chess.com</a>, <a href="https://github.com/tkubica12/audio-switcher">Audio Switcher for Windows</a> (a better way to handle input and output devices), <a href="https://github.com/tkubica12/cot-voice-recorder">VoicePrompt</a> (voice recording that actually works, doesn’t rip me off with a subscription, is really good yet ridiculously simple and no, it will never get any more stupid features I don’t need), Knowledge Studio, <a href="https://github.com/tkubica12/agent-demos/tree/main/autopilots-on-azure/chat-simulator">TomTeams</a> (a Teams chat simulator for testing agents) and so on.</p>
+<p>Incidentally, try talking your favorite software vendor into throwing out three quarters of the features in their product and adding the ones you happen to need. One example. A lot of the meetings in your Outlook calendar are online, but some are at a customer’s office. For those you need to block out travel time! In TomLook I can do that with a right-click or when I create the meeting. I just pick how much time I want, say 30 minutes, and it blocks it out both before and after the meeting. Am I really the only one who wants this? Oh well, I’ve got it now, so I’m happy.</p>
+<p>I’ve also got a great website and a whole system for our family sightseeing trips, where we’re somewhere different every day. I’ve worked on a personal Hermes agent for each member of the family, including some custom security measures, and built more demos for work than I can count (for example, <a href="https://github.com/tkubica12/agent-demos">agent-demos</a>, <a href="https://github.com/tkubica12/gh-copilot-demo">GitHub Copilot Demo</a>, <a href="https://github.com/tkubica12/aca-sandbox-copilot">Copilot CLI in Azure Container Apps Sandboxes</a>, <a href="https://github.com/tkubica12/azure-ai-workflow-orchestration">AI Workflow Orchestration</a>, the <a href="https://github.com/tkubica12/github-loop-engineering">GitHub Loop Engineering workshop</a> and the <a href="https://github.com/tkubica12/foundry-workshop">Foundry workshop</a>).</p>
+<p>It’s shocking how little protection some personal bots have around email access and how they handle the human in the loop. I want my agent to find out if a Christmas present has made it to the parcel locker yet. Does it need the PIN to pick it up? And what good is read-only access to my email if the agent can read a password reset link? If someone gets it to divulge the link via prompt injection, I’ve got a problem with services that let you in with just an emailed code or a magic link instead of requiring a second factor. Have a look at my <a href="https://github.com/tkubica12/agent-mail-guard">agent-mail-guard</a>. It does a slightly better job of this. If I ask how much I owe for electricity, surely the agent shouldn’t have to ask me for permission to open the bill. It never gets the PDF in the first place. I extract the text in an isolated process with no network access, convert HTML emails to Markdown and give the agent just the text. You can hide all sorts of things in HTML and PDFs. And since a prompt injection can be right there in the text too, I also run <a href="https://github.com/tkubica12/agent-mail-guard/blob/main/REFERENCE.md#horizon">Horizon Labs Prompt Injection Guard Small</a> locally to detect it.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-02" data-ia-card-button>
+    <span class="ia-card-num">02</span>
+    <span class="ia-card-title">If something interests me, I build a demo</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-02" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>When I come across an interesting project, technology or product, my workflow isn’t to read up on it or find a slide deck. I build a complete demo so I can get my head around it.</p>
+<p>Say I want to know the difference between Azure Logic Apps and the Durable Task SDK with Durable Task Scheduler. I could look up a comparison table. Or I could <a href="https://github.com/tkubica12/azure-ai-workflow-orchestration">implement the same order fulfillment process in both</a>.</p>
+<p>These days I can follow up on every little idea I have. Absolutely anything goes. How about a calculator to run through some scenarios for self-hosted models? Different models, quantization levels, hardware configurations, test scenarios? What would have been a passing thought turns into research, calculations, tests and an interactive calculator.</p>
+<p>How about building myself a harness arena? I haven’t made that one public yet, but take a look at <a href="https://github.com/tkubica12/agent-demos/tree/main/agent-harness-comparison">a different experiment of mine in agent-demos</a>. I took one research app and tried swapping out the harness underneath it (LangChain Deep Agents, Microsoft Agent Framework, GitHub Copilot SDK or Pi) to see how it behaved. How about digging into AI security and trying things like <a href="https://github.com/ai-openshell/openshell">OpenShell</a>, <a href="https://github.com/kubernetes-sigs/agent-sandbox">Agent Sandbox on Kubernetes</a>, <a href="https://github.com/agent-substrate/substrate">Agent Substrate</a>, <a href="https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit-open-source-runtime-security-for-ai-agents/">Agent Governance Toolkit</a> and whatever else looks interesting? Or comparing decision models?</p>
+<p><a href="https://openai.com/index/meet-skydive/">OpenAI Skydive</a> comes out (a new generation of human-computer interaction) and someone immediately builds an open source take on it called <a href="https://github.com/saadkamal/opensky">Opensky</a>. Interesting, but a couple of things about the project don’t quite work for me (the author isn’t experimenting with decision models or using MAI models for transcription). So do I wait for him to add those, or do we make a lightweight fork called <a href="https://github.com/tkubica12/tomputer">Tomputer</a> and experiment with that? The latter, obviously.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="za-co-platim">
+  <h2 class="ia-group-title">So why would I still buy software?</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-03" data-ia-card-button>
+    <span class="ia-card-num">03</span>
+    <span class="ia-card-title">How much does it cost me to lose a game of chess?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-03" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Building my own chess.com is no big deal, but today it’s probably cheaper to buy it as SaaS than to spend my own tokens building the platform and then pay for an LLM to go over my games. Of course, I didn’t code up a few million people to play chess with me. And that’s another thing - <strong>the network effect</strong>. If I want a five-minute game right now against someone roughly my own strength, I’ll still go to the platform where those people are! That’s not what I wrote TomChess for. I want to play against the computer, have it explain what stupid thing I just did, go back to that position and try playing it differently. I’ll train on my own platform.</p>
+<p>If another thousand people get my software, I can spread the development cost quite nicely across all of them. Trouble is, each of us will do something completely different and equally stupid in our game, and I have to explain it to each player individually. <strong>I can’t spread the cost of those tokens across a thousand people.</strong></p>
+<p>Do I even need an LLM to analyze my chess game? In TomChess, Stockfish calculates the lines, code checks what actually happened on the board and the LLM turns that into sentences I can understand.</p>
+<p>The value used to be in being able to write the software. From what I’m seeing, that’s just not a problem anymore. For now there’s still value in writing it once and using it many times, optimizing it, finding economies of scale and figuring out a business model. And then there’s that network effect. The more of you play on the platform, the more I want to play there too.</p>
+<p>That’s one thought. The very next one is <strong>how long will that last?</strong></p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-04" data-ia-card-button>
+    <span class="ia-card-num">04</span>
+    <span class="ia-card-title">How long can you hang on to your head start?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-04" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Look at the range of things the people at <a href="https://getartcraft.com/apps">ArtCraft</a> have taken on. Photo editing, vector graphics, video editing, CAD, spreadsheets. And I meant “immediately” quite literally when I mentioned Opensky above. OpenAI announced Skydive on December 14. The release date on GitHub for <a href="https://github.com/saadkamal/opensky/releases/tag/v0.3.0">Opensky 0.3.0</a>? December 14 (UTC). As of today, December 23, 2026, <a href="https://github.com/saadkamal/opensky">Opensky</a> has 7,652 stars and <a href="https://github.com/saadkamal/opensky/commits/main/">842 commits</a> on the main branch.</p>
+<p>Copy your idea? No problem at all! I’m not saying you’ll have all of Photoshop by tomorrow (that’ll take three days - and yes, specialized cloud models that you have to train and that are too big to run on your computer anyway are hard to catch up with). But I don’t need all of Photoshop either. All I need by tomorrow is the handful of things I pay for it to do. <strong>And the handful of things you pay for it to do might be entirely different.</strong></p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-05" data-ia-card-button>
+    <span class="ia-card-num">05</span>
+    <span class="ia-card-title">Would I pay a lawyer for a document AI wrote for me?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-05" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>The advantage that remains is consistent quality over time and trust. Editing photos is one thing. Having AI file your taxes is quite another. A mistake can cost you a fair bit of money, never mind contracts and major legal decisions.</p>
+<p>I’m not saying AI can’t do it. Quite the opposite. I think <strong>AI is already better than a cheap lawyer, and I see no reason why, a year from now, it shouldn’t be better at every aspect of drafting documents</strong> (arguing a case in court is a different matter - as long as the judge is human, I’d give you better odds with an AI-assisted human lawyer).</p>
+<p>Suppose I have ChatGPT draft a contract and give a law firm the same assignment. They use exactly the same model, review the contract and send me back the very same document, down to the last comma. Did I waste my money?</p>
+<p>Not as far as I’m concerned. I want to know whether the firm stands behind that contract and what responsibility it takes for its work. I don’t want humans working on their own (that could turn out to be overpriced and give me worse results). I want AI-first lawyers. I’d pick them over OpenAI or Anthropic. I trust those companies’ AI, but I wouldn’t look to them for legal guarantees. For now. This is changing and a year from now it’ll probably be different.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="na-jedno-pouziti">
+  <h2 class="ia-group-title">Single-use software</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-06" data-ia-card-button>
+    <span class="ia-card-num">06</span>
+    <span class="ia-card-title">Why should I have to use it more than once?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-06" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>I think the fact that a chess subscription works out cheaper for me is temporary. The cost of building software will keep coming down until it makes economic sense to build it just for myself.</p>
+<p>But there’s more! I won’t even have to build it once, iron out the bugs and maintain it. Ad hoc software is already technically feasible. Soon it’ll be affordable too.</p>
+<p>In fact, I’m already there with my work demos. If writing the app taught me how something works, I’ve had a return on my investment even if I never run it again.</p>
+<p>Back to our family trip. Suppose it’s going to rain all day tomorrow. What can we shuffle around in our plans for the next three days to get the indoor stuff in tomorrow? We’re staying somewhere different every night, we’ve already got timed tickets for two places and I’d rather not drive an extra 300 kilometers. I want to see a map with those three days laid out next to it. If I drag the castle visit from the day after tomorrow to tomorrow, I want to see how much that changes our driving time, whether we’ll still make our time slots and whether the castle is even open tomorrow.</p>
+<p><strong>Software that adapts itself to the situation</strong>, writing code and <a href="/en/2026/3-cesty-k-genui/">a UI just for me</a> - technically, that works just fine today. And very soon the economics will work too.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-07" data-ia-card-button>
+    <span class="ia-card-num">07</span>
+    <span class="ia-card-title">What if we just wrote a program for the video?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-07" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>What models like Astra can do today by writing code to generate video is fascinating. Have a look at <a href="https://developers.openai.com/showcase/silk">Silk</a> and then <a href="https://developers.openai.com/showcase/strata">Strata</a>. The brief for Strata was to start inside a proton and finish with a flyover of a huge data center. Notice what the author actually asks GPT-6.3 Astra to do. Build me a photorealistic, interactive 3D world that runs in a browser <strong>and then make a film out of it</strong>.</p>
+<p>In <a href="https://developers.openai.com/showcase/afterlight">Afterlight</a>, Astra simulates the flow of water in real time. Where the wave folds over on itself, it blends in two simulations it ran ahead of time. What if I don’t like the angle I’m watching it from? I move the camera. I’ve got the other side of the water too!</p>
+<p>It looks like the winner here might not be a specialized model generating video through diffusion (whether in pixel space or latent space) after all. It might be a general-purpose model that simply writes the code for the video. Hyperrealistic 3D and all.</p>
+<p>What about music? Take a look at the <a href="https://developers.openai.com/showcase/glass-armonica">glass armonica</a>. Here Astra even programmed a musical instrument. You can play it yourself, record a tune and play it back on a loop. If I want to change the bass line in the second verse and leave everything else alone, wouldn’t it be rather handy to have the whole composition, instruments and all, as a program? Why would I need a specialized model to generate audio by diffusion for that?</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-08" data-ia-card-button>
+    <span class="ia-card-num">08</span>
+    <span class="ia-card-title">What if I’d rather walk around in that world than watch the film?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-08" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Did I mention I’ve built a few 3D worlds and games too? I can’t publish the source code yet, but yes, that happened.</p>
+<p><a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">Google DeepMind showed us with Genie 3</a> last year that you can move around a generated world in real time. There’s something else that interests me about the programming approach. If I build a dam across that water, I want the water level to rise on one side and the mill on the other side to stop working. What if it never occurred to the game developer that I might want to build a dam there?</p>
+<p>My bet? Within a year and a day we’ll see 3D worlds generated in real time, with the game itself being coded as we go, depending on what I happen to think of doing next. We’ll be able to generate games on the fly.</p>
+<p>How about a game the family could play together this Christmas, set in the places we visited this year, with a plot based on what happened to us there? How many families in the world would buy that particular game?</p>
+<p>One. And that’ll be enough.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-closing" aria-label="Conclusion">
+  <div class="ia-quote ia-prose">
+    <p>So, tokens for Christmas, please. Though for some things I’ll still take the subscription for now. The one thing I don’t want is to pay someone for doing things the old-fashioned way.</p>
+<p>If a chef cooks my steak sous vide ahead of time and then throws it on the grill, is that cheating or a good way to get it done exactly the way I like it? And what if a robot does the same thing six months from now?</p>
+<p>I think we’ll have to start distinguishing between <strong>wanting a meal and wanting an experience</strong>. If it’s a meal I’m after, I’m happy to let the robot cook. After all, when I want to know what I should have played in that game, I ask Stockfish. But would I cheer it on?</p>
+  </div>
+</section>
+    </main>
+    <footer class="ia-footer">
+<div class="ia-article-nav">
+  <a href="../../../en/">← All interactive articles</a>
+</div>
+
+<section class="ia-related" aria-labelledby="related-title">
+  <p class="ia-related-kicker">Recommended next</p>
+  <h2 id="related-title"><a href="../../2026/token-saving-cz/">Saving tokens in GitHub Copilot</a></h2>
+  <p>Continues the same topic: Personal AI workflow. Practical techniques for reducing token consumption in agentic coding without losing result quality.</p>
+  <p class="ia-related-meta"><time datetime="2026-07-05">5. 7. 2026</time></p>
+</section>
+<p>Agent-friendly version: <a href="./source.md">source.md</a> · <a href="./caveman.md">caveman.md</a> · <a href="https://github.com/tkubica12" rel="noopener">GitHub</a> · <a href="https://github.com/tkubica12/tkubica12.github.io" rel="noopener">site source</a></p>
+</footer>
+  </div>
+  <script src="../../../assets/interactive-article.js"></script>
+</body>
+</html>

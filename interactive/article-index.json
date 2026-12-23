@@ -63,6 +63,28 @@
   ],
   "articles": [
     {
+      "slug": "vanocni-tokeny-a-budoucnost-software",
+      "year": 2026,
+      "date": "2026-12-23",
+      "title": "Vánoční tokeny a budoucnost software",
+      "eyebrow": "AI, předplatné a software na míru",
+      "subtitle": "Napsal jsem si vlastní chess.com. Myslím, že by mě vyšlo levněji si ho předplatit. Ale jak dlouho ještě?",
+      "url": "/2026/vanocni-tokeny-a-budoucnost-software/",
+      "summary": "Co jsem si s GitHub Copilotem napsal pro sebe a proč si za něco pořád rád zaplatím. Od TomLooku a trénování šachů přes důvěru v právníky až ke hře, kterou by si koupila jediná rodina.",
+      "labels": [
+        "GitHub Copilot",
+        "TomSuite",
+        "tokeny",
+        "SaaS",
+        "network effect",
+        "GenUI"
+      ],
+      "themes": [
+        "ai-produkt-a-byznys",
+        "osobni-ai-workflow"
+      ]
+    },
+    {
       "slug": "digital-worker-hermes-na-azure",
       "year": 2026,
       "date": "2026-11-24",

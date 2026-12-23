@@ -63,6 +63,31 @@
   ],
   "articles": [
     {
+      "slug": "vanocni-tokeny-a-budoucnost-software",
+      "year": 2026,
+      "date": "2026-12-23",
+      "title": "Tokens for Christmas and the future of software",
+      "eyebrow": "AI, subscriptions and custom software",
+      "subtitle": "I built my own version of chess.com. I think a subscription would have been cheaper. But for how much longer?",
+      "url": "/en/2026/vanocni-tokeny-a-budoucnost-software/",
+      "summary": "What I’ve built for myself with GitHub Copilot and why I’m still happy to pay for some things. From TomLook and chess practice to trusting a lawyer and building a game only one family would buy.",
+      "labels": [
+        "GitHub Copilot",
+        "TomSuite",
+        "tokens",
+        "SaaS",
+        "network effect",
+        "GenUI"
+      ],
+      "themes": [
+        "ai-produkt-a-byznys",
+        "osobni-ai-workflow"
+      ],
+      "source_slug": "vanocni-tokeny-a-budoucnost-software",
+      "translated_from_hash": "d4e853c6ebe1dc66bd9ec9ce880c35ee9944eac5e05e438402b6b9654b866ea6",
+      "translation_status": "current"
+    },
+    {
       "slug": "digital-worker-hermes-na-azure",
       "year": 2026,
       "date": "2026-11-24",

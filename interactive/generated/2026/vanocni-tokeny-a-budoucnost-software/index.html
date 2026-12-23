@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="cs-CZ">
+<head>
+  <script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("clawpilotTheme");
+  const isTheme = (value) => value === "light" || value === "dark";
+  let stored = null;
+  try { stored = localStorage.getItem("interactive-article-theme"); } catch {}
+  const system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", isTheme(requested) ? requested : isTheme(stored) ? stored : system);
+})();
+</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+:root {
+  --cp-bg: #ffffff;
+  --cp-bg-elevated: #f8fafc;
+  --cp-surface: #f6f8fa;
+  --cp-surface-soft: #eef2f6;
+  --cp-panel: #ffffff;
+  --cp-text: #172033;
+  --cp-text-muted: #475569;
+  --cp-text-soft: #64748b;
+  --cp-border: #d8dee9;
+  --cp-border-strong: #b6c2cf;
+  --cp-accent: #0969da;
+  --cp-accent-soft: rgba(9, 105, 218, 0.08);
+  --cp-link: #0969da;
+  --cp-success: #1a7f37;
+  --cp-warning: #9a6700;
+  --cp-danger: #cf222e;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --cp-bg: #0d1117;
+  --cp-bg-elevated: #161b22;
+  --cp-surface: #161b22;
+  --cp-surface-soft: #21262d;
+  --cp-panel: #0d1117;
+  --cp-text: #f0f6fc;
+  --cp-text-muted: #c9d1d9;
+  --cp-text-soft: #8b949e;
+  --cp-border: #30363d;
+  --cp-border-strong: #484f58;
+  --cp-accent: #58a6ff;
+  --cp-accent-soft: rgba(88, 166, 255, 0.13);
+  --cp-link: #58a6ff;
+  --cp-success: #3fb950;
+  --cp-warning: #d29922;
+  --cp-danger: #f85149;
+  color-scheme: dark;
+}
+</style>
+  <link rel="stylesheet" href="../../assets/interactive-article.css">
+  <title>Vánoční tokeny a budoucnost software</title>
+<meta name="description" content="Napsal jsem si vlastní chess.com. Myslím, že by mě vyšlo levněji si ho předplatit. Ale jak dlouho ještě?">
+<link rel="canonical" href="/2026/vanocni-tokeny-a-budoucnost-software/">
+
+<link rel="alternate" hreflang="cs-CZ" href="/2026/vanocni-tokeny-a-budoucnost-software/">
+<link rel="alternate" hreflang="en" href="/en/2026/vanocni-tokeny-a-budoucnost-software/">
+<link rel="alternate" hreflang="x-default" href="/2026/vanocni-tokeny-a-budoucnost-software/">
+</head>
+<body>
+  <div class="ia-controls" aria-label="Ovládání článku">
+    <button class="ia-control" type="button" data-expand-all>Rozbalit vše</button>
+    <button class="ia-control" type="button" data-collapse-all>Sbalit vše</button>
+    <button class="ia-control theme" type="button" data-theme-toggle>Tmavý režim</button>
+  </div>
+  <div class="ia-page">
+    <header class="ia-header">
+      <div class="ia-author-row"><img class="ia-avatar ia-avatar-small" src="../../assets/img/avatar.png" alt="Tomáš Kubica" width="40" height="40" decoding="async"><p class="ia-eyebrow">AI, předplatné a software na míru</p></div>
+      <h1 class="ia-title">Vánoční tokeny a budoucnost software</h1>
+      <p class="ia-subtitle">Napsal jsem si vlastní chess.com. Myslím, že by mě vyšlo levněji si ho předplatit. Ale jak dlouho ještě?</p>
+      <p class="ia-date"><time datetime="2026-12-23">23. 12. 2026</time></p>
+      <nav class="ia-links" aria-label="Navigace článku">
+<a href="../../">← Všechny interaktivní články</a>
+<a href="./" aria-current="page" lang="cs-CZ" hreflang="cs-CZ">CZ</a>
+<a href="../../en/2026/vanocni-tokeny-a-budoucnost-software/" lang="en" hreflang="en">EN</a>
+<a href="./source.md">source.md</a>
+<a href="./caveman.md">caveman.md</a>
+</nav>
+    </header>
+    <main id="content">
+      <div class="ia-intro ia-prose">
+<p>Chci vám nasdílet pohled někoho, kdo ve své práci má víceméně k dispozici (s hvězdičkou a tak) tokeny v řádu tisíců dolarů měsíčně, aby mohl nejen pracovat, ale rozvíjet schopnosti svoje i svěřených zákazníků. Nejsou to statisíce jako u jiných, ale také ne desítky, jak je často běžné.</p>
+<p>Ceny, o kterých mluvím, jsou v „enterprise“ pojetí, tedy reálné náklady na naši spotřebu, bez dotace. Nemluvím o <a href="/2026/subskripce-ve-svete-ai/">consumer subskripci</a>, kde řekněme za 200 USD spotřebujete tokeny, za které byste podle ceníku API zaplatili 5 000 USD, a firma na vás klidně může prodělávat.</p>
+<p>No a kdybyste mi chtěli dát pod stromeček roční předplatné chess.com nebo za stejné peníze tokeny, co myslíte, že bych si vybral?</p>
+
+</div>
+<section class="ia-group" id="tom-suite">
+  <h2 class="ia-group-title">Co s těmi tokeny dělám?</h2>
+  <div class="ia-card-list">
+    <article class="ia-card is-open" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="true"
+          aria-controls="card-01" data-ia-card-button>
+    <span class="ia-card-num">01</span>
+    <span class="ia-card-title">TomSuite</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-01" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>V posledních pár měsících jsem se pustil do věcí, kterým pracovně říkám TomSuite. S GitHub Copilotem jsem si napsal <a href="https://github.com/tkubica12/ai-outlook">TomLook</a> (vlastní Outlook, tedy hlavně tu část s kalendářem), <a href="https://github.com/tkubica12/TomasCommander">Tomas Commander</a> (souborový commander), <a href="https://github.com/tkubica12/tomchess">alternativu k chess.com</a>, <a href="https://github.com/tkubica12/audio-switcher">Audio Switcher pro Windows</a> (lepší práce s input a output zařízeními), <a href="https://github.com/tkubica12/cot-voice-recorder">VoicePrompt</a> (hlasové nahrávání, které funguje, jak má, neokrádá mě na subskripci, je kvalitní a přitom brutálně jednoduché a ne, nikdy nebude mít další dementní funkce, které nepotřebuji), Knowledge Studio, <a href="https://github.com/tkubica12/agent-demos/tree/main/autopilots-on-azure/chat-simulator">TomTeams</a> (simulátor Teams chatu pro testování agentů) a tak podobně.</p>
+<p>Mimochodem zkuste si u svého oblíbeného dodavatele software prosadit, aby vám ze svého produktu tři čtvrtiny funkcí vyhodil a k tomu přidal to, co potřebujete pro sebe. Jeden příklad za všechny - v Outlooku máte často schůzky online, ale některé jsou u zákazníka. U těch potřebujete blocker na přejezd! Tohle vám TomLook nabídne jednoduše na pravé tlačítko nebo při vytváření schůzky. Dám přidat blocker na přesun, jen si vyberu, jestli 30 minut nebo kolik, a udělá mi to před schůzkou i po ní. To fakt chci jen já? No nic, už to mám, tak dobrý.</p>
+<p>Kromě toho mám výborný web a systém na naše rodinné poznávací dovolené, kdy jsme každý den někde jinde, řešil jsem osobního Hermes agenta pro každého člena rodiny včetně custom řešení pro bezpečnost a připravoval bezpočet demo scénářů pro pracovní věci (třeba <a href="https://github.com/tkubica12/agent-demos">agent-demos</a>, <a href="https://github.com/tkubica12/gh-copilot-demo">GitHub Copilot Demo</a>, <a href="https://github.com/tkubica12/aca-sandbox-copilot">Copilot CLI v Azure Container Apps Sandboxes</a>, <a href="https://github.com/tkubica12/azure-ai-workflow-orchestration">AI Workflow Orchestration</a>, <a href="https://github.com/tkubica12/github-loop-engineering">GitHub Loop Engineering workshop</a> nebo <a href="https://github.com/tkubica12/foundry-workshop">Foundry workshop</a>).</p>
+<p>Je šokující, jak málo bývá u osobních botů zabezpečené třeba napojení e-mailu a jak se řeší human in the loop. Chci, aby mi agent zjistil, jestli už mi do boxu dorazil vánoční dárek. Potřebuje k tomu znát i PIN pro jeho vyzvednutí? A co je mi platné, že má do e-mailu jen read-only přístup, když si v něm může přečíst odkaz pro změnu hesla a pokud ho někdo přes prompt injection donutí ho sdělit, mám problém u systémů co nepoužívá moderní MFA přes passcode, stačí jim kód nebo magic link. Koukněte na můj <a href="https://github.com/tkubica12/agent-mail-guard">agent-mail-guard</a>, který to řeší alespoň o trochu lépe. Když se zeptám, kolik mám zaplatit za elektřinu, tak se mě přece agent nemusí ptát, jestli smí otevřít fakturu. On to PDF vůbec nedostane. Text z něj vytáhnu v izolovaném procesu bez přístupu k síti, z HTML e-mailu udělám Markdown a agent vidí jen textový výstup. V HTML i PDF se totiž může schovávat ledacos. A protože prompt injection může být klidně i v tom textu, používám na její detekci ještě lokálně běžící model <a href="https://github.com/tkubica12/agent-mail-guard/blob/main/REFERENCE.md#horizon">Horizon Labs Prompt Injection Guard Small</a>.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-02" data-ia-card-button>
+    <span class="ia-card-num">02</span>
+    <span class="ia-card-title">Když mě něco zajímá, udělám si demo</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-02" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Moje workflow, když se objeví nějaký zajímavý projekt, technologie, produkt, není si o tom něco přečíst nebo najít prezentaci, ale udělat kompletní demo, díky kterému to pochopím.</p>
+<p>Tak třeba když mě zajímá, jaký je rozdíl mezi Azure Logic Apps a Durable Task SDK s Durable Task Schedulerem, můžu si najít nějakou srovnávací tabulku. Nebo si <a href="https://github.com/tkubica12/azure-ai-workflow-orchestration">v obojím naimplementuju vyřízení stejné objednávky</a>.</p>
+<p>Každá, i drobná, myšlenka dnes dokáže být uspokojena. Možné je úplně všechno. Co třeba kalkulačka pro výpočet scénářů self-hosted modelů - různé modely, kvantizace, různé hardwarové sestavy, testovací scénáře? Místo drobné úvahy research, výpočty, testy a interaktivní kalkulačka.</p>
+<p>A co si udělat harness arénu? Tu jsem zatím nezveřejnil, ale koukněte na <a href="https://github.com/tkubica12/agent-demos/tree/main/agent-harness-comparison">jiný můj pokus v agent-demos</a>. Tam jsem vzal jednu aplikaci na research a zkoušel, jak se bude chovat, když pod ní vyměním harness (LangChain Deep Agents, Microsoft Agent Framework, GitHub Copilot SDK nebo Pi). Hluboce řešit bezpečnost AI a vyzkoušet věci jako <a href="https://github.com/ai-openshell/openshell">OpenShell</a>, <a href="https://github.com/kubernetes-sigs/agent-sandbox">Agent Sandbox v Kubernetes</a>, <a href="https://github.com/agent-substrate/substrate">Agent Substrate</a>, <a href="https://opensource.microsoft.com/blog/2026/04/02/introducing-the-agent-governance-toolkit-open-source-runtime-security-for-ai-agents/">Agent Governance Toolkit</a> a další zajímavosti? Nebo srovnat decision modely?</p>
+<p>Objeví se <a href="https://openai.com/index/meet-skydive/">OpenAI Skydive</a> (nová generace interakce mezi člověkem a počítačem) a někdo to hned udělá jako open source projekt <a href="https://github.com/saadkamal/opensky">Opensky</a>. Zajímavé, ale v jeho projektu mi pár věcí nevyhovuje (neexperimentuje s decision modely, nepoužívá MAI modely pro přepis). Tak počkám, až to tam doplní, nebo si uděláme lehký fork jménem <a href="https://github.com/tkubica12/tomputer">Tomputer</a> a nad ním experimentujeme? Jasně že to druhé.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="za-co-platim">
+  <h2 class="ia-group-title">Proč bych si tedy ještě nějaký software kupoval?</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-03" data-ia-card-button>
+    <span class="ia-card-num">03</span>
+    <span class="ia-card-title">Kolik mě stojí jedna prohraná partie?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-03" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Není problém udělat si pro sebe vlastní chess.com, ale dnes je asi levnější si to koupit jako SaaS než utratit vlastní tokeny za výrobu platformy a pak za LLM pro rozbory partií. Samozřejmě jsem si nenaprogramoval několik milionů lidí, kteří se mnou budou hrát. A to je další věc - <strong>network effect</strong>. Když si chci teď hned zahrát pětiminutovou partii s někým zhruba stejně silným, půjdu i nadále na platformu, kde ti lidé jsou! Na to jsem si TomChess nepsal. Ale já si chci zahrát proti počítači, nechat si vysvětlit, jakou blbost jsem udělal, vrátit se do té situace a zkusit si to zahrát jinak. Trénovat budu ve svém.</p>
+<p>Pokud si můj software pořídí dalších tisíc lidí, můžu mezi ně krásně rozpustit náklady na jeho vývoj. Jenže každý z nás udělá v té partii nějakou úplně jinou blbost a každému ji musím vysvětlit zvlášť. <strong>Tyhle tokeny už mezi tisíc lidí nerozpustím.</strong></p>
+<p>No a musí mi vůbec LLM rozebírat šachovou partii? V mém TomChess počítá varianty Stockfish, kód ověřuje, co se na šachovnici stalo, a LLM z toho udělá věty, kterým rozumím.</p>
+<p>Dřív byla hodnota v tom to napsat. To dnes vidím, že problém prostě není. Ale zatím je pořád hodnota v tom to napsat a použít víckrát, optimalizovat to, najít výnosy z rozsahu a obchodní model. A pak je tu ten network effect - čím víc vás na té platformě hraje, tím je pro mě zajímavější tam hrát taky.</p>
+<p>To je jedna myšlenka, ale hned ta další je - <strong>jak dlouho to tak bude?</strong></p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-04" data-ia-card-button>
+    <span class="ia-card-num">04</span>
+    <span class="ia-card-title">Jak dlouho vám vydrží náskok?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-04" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Podívejte se, do čeho všeho se pustili lidé z <a href="https://getartcraft.com/apps">ArtCraftu</a>. Úprava fotek, vektorová grafika, střih videa, CAD, tabulkový procesor. A to „hned“ u Opensky výše myslím docela doslova. OpenAI oznámilo Skydive 14. prosince a <a href="https://github.com/saadkamal/opensky/releases/tag/v0.3.0">Opensky 0.3.0</a> má na GitHubu datum vydání 14. prosince (v UTC). Dnes, 23. prosince 2026, má <a href="https://github.com/saadkamal/opensky">Opensky</a> 7 652 hvězdiček a v hlavní větvi <a href="https://github.com/saadkamal/opensky/commits/main/">842 commitů</a>.</p>
+<p>Zkopírovat váš nápad? To už vůbec není problém! Neříkám, že máte do druhého dne Photoshop se vším všudy (to zabere dny tři - ale ano, specializované modely v cloudu, které potřebujete natrénovat a které jsou tak velké, že na vašem počítači stejně nepoběží, to jsou věci, které není snadné dohnat). Jenže já taky nepotřebuji Photoshop se vším všudy. Stačí mi, když do druhého dne budu mít těch pár věcí, kvůli kterým si ho platím. <strong>A těch pár věcí, kvůli kterým si ho platíte vy, může být úplně jiných.</strong></p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-05" data-ia-card-button>
+    <span class="ia-card-num">05</span>
+    <span class="ia-card-title">Zaplatil bych právníkovi za dokument, který mi vygenerovala AI?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-05" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Výhoda, která zbývá, je v dlouhodobé kvalitě a důvěryhodnosti. Něco jiného je upravovat fotky a něco jiného je přes AI podávat daňové přiznání - tam chyba může znamenat dost peněz, natož pak u smluv a zásadních právnických rozhodnutí.</p>
+<p>Neříkám, že AI to nezvládne - naopak, myslím si, že <strong>AI už teď je lepší než levný právník a do roka není důvod, aby nebyla při tvorbě dokumentů lepší ve všem</strong> (výkon před soudem je ale něco jiného - dokud je soudce člověk, máte lepší šanci s AI-asistovaným lidským obhájcem).</p>
+<p>Představte si, že si nechám vygenerovat smlouvu v ChatGPT a současně zadám práci právnické firmě. Ta použije úplně stejný model a po kontrole mi pošle do poslední čárky stejnou smlouvu. Vyhodil jsem peníze?</p>
+<p>Za mě vůbec ne. Mě totiž zajímá, jestli si za tou smlouvou ta firma stojí a jakou za svoji práci přebírá odpovědnost. Nechci jen lidi (což se může ukázat jako předražené a s horšími výsledky), ale AI-first právníky. Preferuji jejich práci před OpenAI nebo Anthropic, kde věřím kvalitě AI, ale ne právnickým garancím. Zatím. Tohle se vyvíjí, za rok to asi bude jinak.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-group" id="na-jedno-pouziti">
+  <h2 class="ia-group-title">Software na jedno použití</h2>
+  <div class="ia-card-list">
+    <article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-06" data-ia-card-button>
+    <span class="ia-card-num">06</span>
+    <span class="ia-card-title">Proč bych to měl používat víckrát?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-06" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Ale to, že mě vyjde levněji si ty šachy předplatit, je podle mě jen dočasné. Cena tvorby software bude i nadále klesat, takže to, že si to dělám sám pro sebe, už bude dávat ekonomický smysl.</p>
+<p>Ale nejen to! Nebude ani nutné to udělat jednou, odladit a udržovat. Ad hoc software už technicky problém není a nebude ani finančně.</p>
+<p>Ostatně u těch pracovních dem už to tak mám. Pokud jsem díky tomu, že jsem si aplikaci napsal, pochopil, jak to funguje, tak se mi ta investice vrátila, i kdybych ji už nikdy nespustil.</p>
+<p>Vraťme se k té naší dovolené. Řekněme, že zítra má celý den pršet. Co z toho, co máme v plánu na příští tři dny, můžeme proházet tak, abychom na zítřek dostali věci pod střechou? Bydlíme ale každou noc jinde, na dvě místa už máme koupené vstupenky na konkrétní hodinu a nerad bych kvůli tomu najel 300 kilometrů navíc. Chci to vidět na mapě a vedle mít ty tři dny. Když myší přetáhnu návštěvu hradu z pozítří na zítřek, chci vidět, o kolik se mi změní čas v autě, jestli ještě stihneme ty vstupenky a jestli na tom hradě vůbec mají zítra otevřeno.</p>
+<p><strong>Řešení, která se sama na míru upraví podle situace</strong>, napíšou si kód a <a href="/2026/3-cesty-k-genui/">UI speciálně pro mě</a>, to už dnes technicky bez problémů funguje. A za malou chvilku i z pohledu financí a nákladů.</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-07" data-ia-card-button>
+    <span class="ia-card-num">07</span>
+    <span class="ia-card-title">Co kdybychom si to video prostě naprogramovali?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-07" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Co dnes dokážou modely jako Astra při generování videa použitím kódu, to je fascinující. Koukněte na <a href="https://developers.openai.com/showcase/silk">Silk</a> a pak na <a href="https://developers.openai.com/showcase/strata">Strata</a>. Tam je zadáním začít uvnitř protonu a skončit přeletem nad obrovským datovým centrem. A všimněte si, co vlastně autor po GPT-6.3 Astra chce. Udělej mi fotorealistický interaktivní 3D svět, který poběží v browseru, <strong>a z něj pak udělej film</strong>.</p>
+<p>V <a href="https://developers.openai.com/showcase/afterlight">Afterlight</a> Astra simuluje proudění vody v reálném čase a v místě, kde se vlna překlápí sama přes sebe, do toho přimíchává dvě simulace, které si spočítala dopředu. No a když se mi nelíbí, odkud se na to koukám? Posunu kameru. Vždyť já tu vodu mám i z druhé strany!</p>
+<p>Vypadá to, že vítězem tady nakonec vůbec nemusí být specializovaný model generující video difuzí (ať už v pixel space nebo v latentním prostoru), ale obecný model, který to video prostě naprogramuje. A to včetně hyperrealistického 3D.</p>
+<p>A co hudba? Koukněte na <a href="https://developers.openai.com/showcase/glass-armonica">skleněnou harmoniku</a>. Tady si Astra naprogramovala i hudební nástroj, na který si můžete sami zahrát, nahrát si melodii a pouštět si ji ve smyčce. Když chci ve druhé sloce změnit basovou linku a zbytek nechat, jak je, není nakonec docela výhodné mít tu skladbu včetně jednotlivých nástrojů jako program? Proč bych na to musel mít specializovaný model, který mi difuzí vygeneruje audio?</p>
+      </div>
+    </div>
+  </div>
+</article>
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false"
+          aria-controls="card-08" data-ia-card-button>
+    <span class="ia-card-num">08</span>
+    <span class="ia-card-title">A co když se místo koukání na film chci v tom světě projít?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-08" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+        <p>Zmínil jsem se, že jsem udělal i několik 3D světů a her? Zdrojáky zatím nemůžu zveřejnit, ale dělo se to.</p>
+<p>Že se můžu v reálném čase pohybovat v generovaném světě, <a href="https://deepmind.google/blog/genie-3-a-new-frontier-for-world-models/">ukazoval Google DeepMind s Genie 3</a> už loni. Mě na tom programování zajímá ještě něco jiného. Když v té vodě postavím hráz, tak chci, aby nejen stoupla hladina na jedné straně, ale aby na té druhé přestal fungovat mlýn. A co když autora hry vůbec nenapadlo, že tam budu chtít stavět hráz?</p>
+<p>Můj tip? Do roka a do dne uvidíme v reálném čase generované 3D světy, kde se podle toho, co mě zrovna napadne, bude doprogramovávat i samotná hra. Gaming se tak bude dát generovat on the fly.</p>
+<p>Co kdybychom si třeba o Vánocích s rodinou zahráli hru, která se odehrává v místech, kudy jsme letos projeli, a zápletka vychází z toho, co se nám tam přihodilo? Kolik je na světě rodin, které by si přesně tuhle hru koupily?</p>
+<p>Jedna. A to bude stačit.</p>
+      </div>
+    </div>
+  </div>
+</article>
+  </div>
+</section>
+<section class="ia-closing" aria-label="Závěr">
+  <div class="ia-quote ia-prose">
+    <p>Takže pod stromeček prosím ty tokeny. Ale na něco zatím i to předplatné. Jediné, co nechci, je platit někomu za to, že to dělá postaru.</p>
+<p>Když mi kuchař připraví steak dopředu metodou sous-vide a pak ho hodí na gril, je to podvod, nebo dobrý způsob, jak perfektně trefit propečení? A když totéž za půl roku udělá robot?</p>
+<p>Asi bude potřeba začít rozlišovat, <strong>kdy se chci najíst a kdy chci zážitek</strong>. V tom prvním případě ať mi klidně vaří robot. Ostatně když chci vědět, co jsem měl v té partii zahrát, zeptám se Stockfishe. Ale že bych mu fandil?</p>
+  </div>
+</section>
+    </main>
+    <footer class="ia-footer">
+<div class="ia-article-nav">
+  <a href="../../">← Všechny interaktivní články</a>
+</div>
+
+<section class="ia-related" aria-labelledby="related-title">
+  <p class="ia-related-kicker">Doporučeno dál</p>
+  <h2 id="related-title"><a href="../../2026/token-saving-cz/">Šetříme tokeny v GitHub Copilot</a></h2>
+  <p>Navazuje na stejné téma: Osobní AI workflow. Praktické techniky pro snížení tokenů v agentickém kódování bez ztráty kvality výsledku.</p>
+  <p class="ia-related-meta"><time datetime="2026-07-05">5. 7. 2026</time></p>
+</section>
+<p>Agent-friendly verze: <a href="./source.md">source.md</a> · <a href="./caveman.md">caveman.md</a> · <a href="https://github.com/tkubica12" rel="noopener">GitHub</a> · <a href="https://github.com/tkubica12/tkubica12.github.io" rel="noopener">zdroj webu</a></p>
+</footer>
+  </div>
+  <script src="../../assets/interactive-article.js"></script>
+</body>
+</html>
