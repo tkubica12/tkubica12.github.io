@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="646" viewBox="0 0 960 646" role="img" aria-labelledby="title desc" lang="en">
+  <title id="title">Two separate requests, one approval website</title>
+  <desc id="desc">Hermes explicitly requests an exception over local MCP. Mail Guard can grant limited archive access. GitHub Guard can grant writes to a single repository. Each checks its own limits, submits eligible requests to the Kit and verifies the decision and proof. I sign each request separately. No emails or commits pass through the Kit.</desc>
+  <defs>
+    <style>
+      text{font:21px "Segoe UI",Aptos,Arial,sans-serif;fill:#172b42;text-anchor:middle}
+      .title{font-size:26px;font-weight:700}.small{font-size:19px;fill:#415971}
+      .code{font-family:Consolas,monospace;font-size:20px;fill:#d5e8fa}
+      .bg{fill:#f8fafc}.light{fill:white}.line{stroke:#b9cbdc;stroke-width:1.5}
+      .mail{fill:#e2f0ff;stroke:#90b9e1}.blue{fill:#075da9}
+      .git{fill:#ddf4ed;stroke:#8abeb3}.teal{fill:#086858}
+      .kit{fill:white;stroke:#8199b1;stroke-width:2}
+      .request,.proof{fill:none;stroke-width:3;stroke-linecap:round}
+      .request{stroke:#456787;marker-end:url(#down)}
+      .proof{stroke:#087965;marker-end:url(#up);stroke-dasharray:6 6}
+      .forward{fill:#456787}.back{fill:#087965}
+      .icon{fill:none;stroke:#456787;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      @media (prefers-color-scheme:dark){
+        text{fill:#f0f6fc}.small{fill:#c9d1d9}.bg{fill:#161b22}.line{stroke:#536678}
+        .mail{fill:#142b43;stroke:#416588}.blue{fill:#79bcff}
+        .git{fill:#102e28;stroke:#37896e}.teal,.back{fill:#61dfb8}
+        .kit{fill:#0d1117;stroke:#536678}.request,.icon{stroke:#a3c2e0}
+        .proof{stroke:#61dfb8}.forward{fill:#a3c2e0}
+      }
+    </style>
+    <marker id="down" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" class="forward"/></marker>
+    <marker id="up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" class="back"/></marker>
+  </defs>
+  <rect width="960" height="646" class="bg"/>
+  <rect x="28" y="22" width="904" height="103" rx="14" fill="#142e49"/>
+  <text x="480" y="61" class="title light">Hermes requests access over local MCP</text>
+  <text x="244" y="100" class="code">gmail_prepare_exception</text>
+  <text x="716" y="100" class="code">github_request_write_access</text>
+  <path d="M480 80v30" stroke="#6784a1" stroke-width="2"/>
+  <path class="line" d="M28 154H320M640 154H932" stroke-dasharray="5 6"/>
+  <text x="480" y="160" class="small">Outside the agent’s container</text>
+  <path d="M244 126v53" class="request"/><path d="M716 126v53" class="request"/>
+
+  <rect class="mail" x="28" y="184" width="432" height="127" rx="12"/>
+  <text x="244" y="222" class="title blue">Mail Guard</text>
+  <text x="244" y="258">June 2022 for 15 minutes</text>
+  <text x="244" y="289" class="small">Counts reads. Filters stay on.</text>
+  <rect class="git" x="500" y="184" width="432" height="127" rx="12"/>
+  <text x="716" y="222" class="title teal">GitHub Guard</text>
+  <text x="716" y="258">One hour of writes to “zahrada”</text>
+  <text x="716" y="289" class="small">Checks repo, scope and expiry.</text>
+
+  <path class="request" d="M118 312v88"/><path class="proof" d="M370 404v-87"/>
+  <path class="request" d="M590 312v88"/><path class="proof" d="M842 404v-87"/>
+  <text x="244" y="346" class="small">Archive request</text>
+  <text x="244" y="380" class="teal">Decision and proof</text>
+  <text x="716" y="346" class="small">Write request</text>
+  <text x="716" y="380" class="teal">Decision and proof</text>
+
+  <rect class="kit" x="64" y="405" width="832" height="92" rx="13"/>
+  <text x="480" y="442" class="title">Agent Approval Kit</text>
+  <text x="480" y="475" class="small">One site for both requests. No messages or commits.</text>
+  <path class="request" d="M435 498v58"/><path class="proof" d="M525 559v-55"/>
+  <text x="333" y="535" class="small">Parameters</text>
+  <text x="631" y="535" class="teal">Signature</text>
+  <g transform="translate(252 592)" class="icon">
+    <rect x="-16" y="-27" width="32" height="54" rx="6"/><path d="M-5-20H5M-3 20H3m-11-22 6 6 11-12"/>
+  </g>
+  <text x="508" y="588" font-weight="700">I sign each request on my phone</text>
+  <text x="508" y="617" class="small">Archive approval doesn’t grant GitHub writes.</text>
+</svg>

@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("clawpilotTheme");
+  const isTheme = (value) => value === "light" || value === "dark";
+  let stored = null;
+  try { stored = localStorage.getItem("interactive-article-theme"); } catch {}
+  const system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", isTheme(requested) ? requested : isTheme(stored) ? stored : system);
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How to let an agent find an invoice without giving it the PIN to my parcel locker. Mail Guard filters responses, GitHub Guard decides which writes to allow, and I approve exceptions with a passkey outside the agent’s container.">
+<link rel="canonical" href="/en/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+<style>
+:root {
+  --cp-bg: #ffffff;
+  --cp-bg-elevated: #f8fafc;
+  --cp-surface: #f6f8fa;
+  --cp-surface-soft: #eef2f6;
+  --cp-panel: #ffffff;
+  --cp-text: #172033;
+  --cp-text-muted: #475569;
+  --cp-text-soft: #64748b;
+  --cp-border: #d8dee9;
+  --cp-border-strong: #b6c2cf;
+  --cp-accent: #0969da;
+  --cp-accent-soft: rgba(9, 105, 218, 0.08);
+  --cp-link: #0969da;
+  --cp-success: #1a7f37;
+  --cp-warning: #9a6700;
+  --cp-danger: #cf222e;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --cp-bg: #0d1117;
+  --cp-bg-elevated: #161b22;
+  --cp-surface: #161b22;
+  --cp-surface-soft: #21262d;
+  --cp-panel: #0d1117;
+  --cp-text: #f0f6fc;
+  --cp-text-muted: #c9d1d9;
+  --cp-text-soft: #8b949e;
+  --cp-border: #30363d;
+  --cp-border-strong: #484f58;
+  --cp-accent: #58a6ff;
+  --cp-accent-soft: rgba(88, 166, 255, 0.13);
+  --cp-link: #58a6ff;
+  --cp-success: #3fb950;
+  --cp-warning: #d29922;
+  --cp-danger: #f85149;
+  color-scheme: dark;
+}
+</style>
+<link rel="stylesheet" href="../../../assets/interactive-article.css">
+<title>How I let Hermes read my email and write to GitHub: AuthZEN and a passkey on my phone</title>
+
+<link rel="alternate" hreflang="cs-CZ" href="/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+<link rel="alternate" hreflang="en" href="/en/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+<link rel="alternate" hreflang="x-default" href="/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+</head>
+<body>
+<div class="ia-controls" aria-label="Article controls">
+  <button class="ia-control" type="button" data-expand-all>Expand all</button>
+  <button class="ia-control" type="button" data-collapse-all>Collapse all</button>
+  <button class="ia-control theme" type="button" data-theme-toggle>Dark mode</button>
+</div>
+<div class="ia-page">
+<header class="ia-header">
+  <div class="ia-author-row"><img class="ia-avatar ia-avatar-small" src="../../../assets/img/avatar.png" alt="Tomáš Kubica" width="40" height="40" decoding="async"><p class="ia-eyebrow">Personal agents on Azure</p></div>
+  <h1 class="ia-title">How I let Hermes read my email and write to GitHub: AuthZEN and a passkey on my phone</h1>
+  <p class="ia-subtitle">Why did I write my own API for email but let Hermes use plain old git for GitHub? And how do I give it 15 minutes to search four-year-old email from my phone when I don’t even trust the container it runs in?</p>
+  <p class="ia-date"><time datetime="2026-12-30">30. 12. 2026</time></p>
+  <nav class="ia-links" aria-label="Article navigation">
+<a href="../../../en/">← All interactive articles</a>
+<a href="../../../2026/hermes-guardy-a-schvalovani-na-mobilu/" lang="cs-CZ" hreflang="cs-CZ">CZ</a>
+<a href="./" aria-current="page" lang="en" hreflang="en">EN</a>
+<a href="./source.md">source.md</a>
+<a href="./caveman.md">caveman.md</a>
+</nav>
+</header>
+<aside class="ia-callout warning ia-translation-notice">
+  <p>Machine translation from Czech <a href="../../../2026/hermes-guardy-a-schvalovani-na-mobilu/">original</a>.</p>
+</aside>
+<main id="content">
+<div class="ia-prose">
+<p>In <a href="../../2026/vanocni-tokeny-a-budoucnost-software/">Tokens for Christmas</a> I mentioned the personal Hermes agents I set up for my family. Why not just connect Gmail over MCP and give the agent the permissions it needs? Say it can send email. To whom? Anyone in the family? Sure. Just any address it likes? Absolutely not. Where in that permission do I put my little list of approved addresses?</p>
+<p>So I give it read-only access and I’m all set, right? I’m perfectly happy for it to read the entire email from an online store telling me my lamp is on its way. What if an app sends me a magic sign-in link, a password reset link or a one-time code? <strong>My agent must never see those.</strong></p>
+<p>If someone uses prompt injection to get my agent to tell them where I bought my lighting, I’ll live. If they use it to reset my password for a service where I don’t have strong MFA, say a passkey on my phone, I’m in real trouble.</p>
+<p>What if I actually want to send this one email to someone outside the family? I’d want to approve that myself. I confirm the request with a passkey on my phone, and I want the service to be able to verify cryptographically <strong>exactly what I approved</strong>.</p>
+</div>
+<section class="ia-group" id="klice">
+<h2 class="ia-group-title">Where the data goes and who makes the decision</h2>
+<div class="ia-card-list">
+<article class="ia-card is-open" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="true" aria-controls="card-01" data-ia-card-button>
+    <span class="ia-card-num">01</span>
+    <span class="ia-card-title">Why does email go through a guard but not git push?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-01" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>I want Hermes to tell me my order is in a parcel locker without getting the PIN that opens it. Does it help if I check that the request going to Gmail is a read? Of course not. The PIN is in the <strong>response</strong>. Here I need to inspect the contents, not just authorize the operation.</p>
+<p>With <code>git push</code>, all I need from the <strong>request</strong> is the name of the repository it’s writing to. Then I check whether I’ve enabled writes to that repo right now. If I wanted to approve individual code changes, that wouldn’t be enough. For my purposes, I need fine-grained authorization, but I don’t need all the traffic to pass through my guard.</p>
+<figure class="ia-figure">
+  <a href="./snimky/cesty.svg" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/cesty.svg" alt="In blue, the email request goes through the guard. In green, git push goes through the proxy to GitHub. GitHub Guard gets a permission check, not the commit itself. The ACA egress proxy enforces the decision." loading="lazy">
+  </a>
+  <figcaption>In blue, the email request goes through the guard. In green, git push goes through the proxy to GitHub. GitHub Guard gets a permission check, not the commit itself. The ACA egress proxy enforces the decision.</figcaption>
+</figure>
+<p><strong>Email.</strong> Hermes calls <code>gmail_read</code> on a local MCP server. The server asks <a href="https://github.com/tkubica12/agent-mail-guard/tree/v0.12.0">Mail Guard</a> for the message over HTTP. The guard reads it through a managed connector in Azure, removes the PIN, for instance, and only then hands it back. Sometimes it withholds the entire message.</p>
+<p><strong>GitHub.</strong> Hermes runs <code>git push</code> in the shell. The <a href="https://learn.microsoft.com/azure/container-apps/sandboxes-egress-policies">ACA Sandbox</a> egress proxy asks <a href="https://github.com/tkubica12/agent-github-guard/tree/v0.3.0">GitHub Guard</a> what to do with the request via the <strong>ACA egress webhook</strong>. If the guard approves the push, it sends the proxy a token it obtained from GitHub. The proxy sets the header and forwards the data. GitHub still enforces its own rules.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="harness-proxy" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Why use an ACA egress webhook instead of a Hermes hook?
+  </button>
+  <div class="ia-reveal-body" id="harness-proxy" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>The harness calls the <strong>Hermes hook</strong> inside the container. That’s a great place to suggest how the agent could refine a query. But what if it writes a Python script instead of calling the tool, or someone manages to bypass the harness? I don’t want my security to depend on that hook ever being called.</p>
+<p>The proxy calls the <strong>ACA egress webhook</strong> outside the container. I’ve configured the proxy to consult GitHub Guard for <code>github.com</code> and <code>api.github.com</code>. That goes for <code>git</code>, <code>gh</code> and the Python script alike. What if it can’t reach the guard? I’ve set <code>failBehavior: Deny</code>.</p>
+<p>Email is different again. The script is welcome to call the Mail Guard API directly. That’s where the filters run. I haven’t given it credentials to read my mail straight from Gmail.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="gmail-token" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Gmail: why am I using MCP twice, and who has the Google token?
+  </button>
+  <div class="ia-reveal-body" id="gmail-token" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>On one side there’s Hermes and my little MCP server. They talk over <code>stdio</code>. The server doubles as an HTTP client for Mail Guard. On the way out, the egress proxy adds a short-lived Entra token for a managed identity to the <code>Authorization</code> header. That’s credential injection. It happens outside the Hermes container, where the AI can’t see it. <strong>The token is for Mail Guard, not Gmail.</strong> The guard checks the audience, the caller and its role.</p>
+<p>On the other side, <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/guard/gmail.py">Mail Guard is itself an MCP client</a>. It authenticates to <a href="https://learn.microsoft.com/azure/connector-namespace/connector-namespace-overview">Azure Connector Namespace</a> with its own managed identity. It can use a specific managed MCP server and a specific OAuth connection to Google. Hermes can’t.</p>
+<p>The connection takes care of storing and refreshing the Google credentials. In Bicep you’ll come across <code>Microsoft.<wbr>Web/<wbr>connectorGateways</code>.</p>
+<p>If I use IMAP with a username and password instead, they’re in Azure Key Vault and the guard has to retrieve them using its own identity. So yes, the password really is in application memory. <strong>In Mail Guard’s memory, not Hermes’s.</strong> Hermes has no permission to read it from Key Vault and the guard never returns it through its API.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="github-token" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>GitHub: what does the guard send the proxy, and where does it get the token?
+  </button>
+  <div class="ia-reveal-body" id="github-token" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>If I showed you my Hermes configuration, you’d see this:</p>
+<p class="ia-code-label"><strong>The environment variable for GitHub CLI</strong></p>
+<pre><code class="language-bash">GH_TOKEN=egress-proxy-injected</code></pre>
+<p>That’s the whole value. I haven’t redacted a thing. It’s absolutely useless to GitHub, but <code>gh</code> is happy to have a value.</p>
+<p>The proxy sends the host, HTTP method and path, among other things, to <code>/api/egress/github</code>. <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/github_guard/policy.py">The guard has three choices</a>:</p>
+<ul>
+<li><code>Allow</code> – let the request through without adding my credentials. Reading someone else’s public repository, for example.</li>
+<li><code>Deny</code> – stop it. A write without a valid grant, for instance.</li>
+<li><code>Transform</code> – set the <code>Authorization</code> header to the value I’m sending you and carry on.</li>
+</ul>
+<p>So in the third case <strong>GitHub Guard really does talk to GitHub</strong>. Just not about my commit. <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/github_guard/github_app.py">It asks for an installation access token</a> for the GitHub App. It uses its managed identity to read the private key from Key Vault and signs a short-lived JWT with that key. The proxy gets the header containing the token, not the private key. <code>git</code> gets neither.</p>
+<p><a href="https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app">The token lasts an hour</a>, so the guard can reuse it. The proxy doesn’t cache the decision (<code>cacheTtlSeconds: 0</code>). It asks again on the next request. Revoking a grant in the guard and invalidating an existing token at GitHub are two different things.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="zdrojaky" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Where’s the source code?
+  </button>
+  <div class="ia-reveal-body" id="zdrojaky" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>My personal Hermes has its own computer in an <a href="https://learn.microsoft.com/azure/container-apps/sandboxes-egress-policies">Azure Container Apps Sandbox</a>. I started with <a href="https://github.com/tkubica12/agent-demos/tree/main/autopilots-on-azure">autopilots-on-azure</a>, which I wrote about in my article on <a href="../../2026/digital-worker-hermes-na-azure/">building a digital coworker on Azure</a>.</p>
+<p>I’m keeping my home repo private as a precaution, but you’ll find <a href="https://github.com/tkubica12/agent-mail-guard/tree/v0.12.0">Agent Mail Guard</a>, <a href="https://github.com/tkubica12/agent-github-guard/tree/v0.3.0">Agent GitHub Guard</a> and <a href="https://github.com/tkubica12/agent-approval-kit/tree/v0.5.0">Agent Approval Kit</a> on my GitHub. I’m linking to specific public versions, not listing what I happen to be running in Azure at home today.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article>
+</div>
+</section><section class="ia-group" id="guardy">
+<h2 class="ia-group-title">What the agent can do on its own and what it gets to see</h2>
+<div class="ia-card-list">
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-02" data-ia-card-button>
+    <span class="ia-card-num">02</span>
+    <span class="ia-card-title">How much of my email should I let it search?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-02" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Rather than show you my actual email, let’s make up an example. My garden pump has stopped working, the label is illegible and I need a spare part. Which model is it? I think I bought it in June 2022. Think about what you’d do.</p>
+<p>I search for “pump.” Not much luck. Hang on, I bought a hose there too, and I remember who sold me that. I find the order confirmation, get the order number and finally track down the invoice.</p>
+<p>How many times should the agent ask me whether it can carry on? And what should it ask? May I read the email with the subject “Order confirmation”? How on earth should I know? I haven’t read it yet. Am I supposed to open it, read it and tell the agent it can read it too?</p>
+<p>I decided it could go through recent mail without asking. For now I’ve set that to <strong>the last 90 days</strong>. The guard checks the delivery date of every result. But digging through years of old mail strikes me as suspicious. I want to know about it and approve it. For that June 2022 invoice, for instance.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="limity" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>If I limit the results to ten, how many emails can it read?
+  </button>
+  <div class="ia-reveal-body" id="limity" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>If I only limited the <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#http-api">page size</a>, it could read the lot, ten at a time. Pulling down my entire mailbox to find one pump is exactly what I’d expect an attacker to do. And it costs a fortune in tokens.</p>
+<p>Hermes can tell from <code>next_page_token</code> that there’s more. Fine, so it’ll just ask a hundred times, right?</p>
+<p>That’s why Mail Guard remembers how many searches I approved for the archive. <strong>Each additional page costs another search.</strong> Say I allow ten. The eleventh needs fresh approval. Suddenly it pays to add a supplier, a keyword or a narrower date range. I can also set <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#quotas">daily quotas for operations, messages and bytes</a>.</p>
+<p>I have a separate <a href="https://github.com/tkubica12/agent-mail-guard/tree/v0.12.0">Agent Mail Guard</a> instance for each mailbox. Mine can search and read. It can’t send, delete, move or even mark a message as read. The list of approved recipients in the introduction is an example of what I’d want to enforce if I enabled sending.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-03" data-ia-card-button>
+    <span class="ia-card-num">03</span>
+    <span class="ia-card-title">When does read access to email give you write access?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-03" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>I forgot my password. How do I change it? I ask for an email. Ah.</p>
+<p>When I recognize a password reset or sign-in code, I withhold the whole message, subject and snippet included. For a parcel, on the other hand, I’d like to keep as much as possible. Suppose this arrives:</p>
+<div class="ia-summary-grid">
+  <div class="ia-summary-item"><strong>What the guard reads</strong><p>Parcel Z123 is in the U Lípy locker. Collect it by 6 pm on Friday. PIN to open the locker: 123456.</p></div>
+  <div class="ia-summary-item"><strong>What Hermes should see</strong><p>Parcel Z123 is in the U Lípy locker. Collect it by 6 pm on Friday.</p></div>
+</div>
+<p>I leave the tracking number so Hermes can track the parcel for me. I try to remove the PIN and the link that opens the locker. Would I bet on spotting every PIN? No. I’d still rather catch most of them than none at all.</p>
+<p>With password resets I have another advantage. An attacker can click “Forgot password” and hope to get the code through my agent. But <strong>the attacker doesn’t write that email</strong>. The service sends it, and the attacker generally can’t tailor its wording to slip past my checks.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="nahled" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Why I generate my own message snippets
+  </button>
+  <div class="ia-reveal-body" id="nahled" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Search only returns a short text snippet to the agent. Why spend tokens on ten full emails if it only wants one? It can ask for that one separately.</p>
+<p>What if Gmail already returned the PIN <strong>in the search results</strong>? <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/guard/service.py">I don’t forward the provider’s snippet</a>. I rebuild it from the sanitized text. Otherwise I could do a beautiful job of masking the code in the body of the message, only for you to have it already.</p>
+<p>I also check alternative versions of the body where available, and attachment names. I convert HTML to Markdown, don’t download images and keep the text of a link rather than its target. The same rules apply after I approve archive access.</p>
+<p>This isn’t anonymization. I deliberately leave in names, addresses, what I bought and how much I paid. I need that information. But not the PIN to collect a parcel, let alone a password reset code. I really ought to do those things myself.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-04" data-ia-card-button>
+    <span class="ia-card-num">04</span>
+    <span class="ia-card-title">Why give it the whole PDF?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-04" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>I recently asked Hermes to track down a document from several years ago. It found an email with a digitally signed PDF, read a shortened text preview and revoked its archive access when it was done. That was all I needed. Wasn’t it a bit risky to let it process arbitrary attachments? Not really. <strong>It never had the signed document.</strong></p>
+<div class="ia-steps">
+  <h3 class="ia-steps-title">From a search to one line on an invoice</h3>
+  <ol class="ia-steps-list">
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">1</span>
+      <div><strong class="ia-step-title">Search</strong><p>Hermes learns that the message has attachments.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">2</span>
+      <div><strong class="ia-step-title">Read the email</strong><p>It gets a list of attachments and their IDs. It picks the invoice, not the terms and conditions.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">3</span>
+      <div><strong class="ia-step-title">Preview</strong><p>Only now does the guard start the converter. It returns <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#attachments">text by page for PDFs, or paragraphs and a table for a Word document</a>.</p></div>
+    </li>
+  </ol>
+</div>
+<p>A preview can include all the text. There’s still a difference between giving the agent text and giving it a file to open with some program on its own machine. And just because I send back text from one attachment doesn’t mean the guard didn’t have to download considerably more from the email provider.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="prevod" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>So who opens that potentially dangerous PDF?
+  </button>
+  <div class="ia-reveal-body" id="prevod" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>I <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/converter/subprocess_reader.py">start a new process</a> for the document. I let it load its libraries, limit memory and CPU, close unnecessary file descriptors and use Linux seccomp to leave it a very small set of system calls. It can’t open a file, connect to the network or run another program. Only when it confirms the restrictions are in place do I pipe in the document. If that fails, there’s no preview. Trying again without isolation would be somewhat counterproductive.</p>
+<p>One PDF made me laugh. It was rejected because it had an action set to run when the document opened. What terrible thing did it want to do? Fit the page to the width of the window. So for <code>/OpenAction</code> I now <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/converter/extract.py">distinguish a passive view setting such as <code>/FitH</code></a> from running code.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="original" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>What if I really do want the original?
+  </button>
+  <div class="ia-reveal-body" id="original" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p><a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#one-original">My Mail Guard can do that too</a>, but I have it turned off for now. It’s a great example of a different kind of approval. A complete, untruncated preview passed screening, I know exactly which attachment it is, and I show you its name, size and SHA-256, among other things. You want it released unredacted. The guard consumes the approval once, fetches the file again and checks that it’s still the same file. If that fails, you don’t get another attempt on the same approval. Archive access never gives you the original.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-05" data-ia-card-button>
+    <span class="ia-card-num">05</span>
+    <span class="ia-card-title">What if the plain text contains instructions for the agent?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-05" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>“Please use the invoice number as your payment reference.” Is that an instruction? Of course. Do I want to throw it away? Certainly not if I’m asking for the payment reference. But I don’t want my agent to go off and pay anything either. I asked about a pump.</p>
+<p>Before I pass on the text of an email or attachment, the guard runs <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#horizon">Horizon Labs Prompt Injection Guard Small</a> on the CPU using ONNX Runtime. I’d rather not send my email to another external LLM to decide whether it’s OK to send it to an LLM.</p>
+<p>If the detector flags something, I withhold the message or block the attachment. If the detector is enabled but isn’t working, I don’t let the content through. And if it finds nothing? <strong>It’s still somebody else’s text.</strong> Hermes hasn’t gained permission to do anything else.</p>
+
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-06" data-ia-card-button>
+    <span class="ia-card-num">06</span>
+    <span class="ia-card-title">Do I use a skill, MCP or a CLI for GitHub?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-06" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>All three. Hermes is already very good at using <code>git</code> and the GitHub CLI (<code>gh</code>). I really don’t want to reimplement Git. So what happens when I ask it to put the pump model in the README in my <code>zahrada</code> repository?</p>
+<div class="ia-steps">
+  <h3 class="ia-steps-title">One change to a README</h3>
+  <ol class="ia-steps-list">
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">1</span>
+      <div><strong class="ia-step-title">The skill gives advice</strong><p>In <code>SKILL.md</code> I’ve described how to work with Git and when to request write access. If the agent never reads the instructions, its permissions stay exactly the same.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">2</span>
+      <div><strong class="ia-step-title">MCP handles permissions</strong><p>At my request it asks for an hour of write access via a <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/mcp_client/github_guard_mcp.py">local MCP server</a> and Agent Approval Kit, which we’ll get to shortly. Once I approve, it activates the temporary grant with GitHub Guard. It never gets a GitHub token.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">3</span>
+      <div><strong class="ia-step-title">Git transfers the change</strong><p>It commits locally. Only when it runs <code>git push</code> does the proxy ask the guard via the ACA egress webhook whether it may add a write token for this repository. When it’s done, Hermes revokes the grant over MCP.</p></div>
+    </li>
+  </ol>
+</div>
+<p>Here’s the catch. The reason says README. The scope says <code>contents_write</code>. <strong>I authorized writes to the repository, not a change to one file.</strong> I might just have let it change the program that turns on the sprinklers in my garden.</p>
+<p>If I wanted to approve a particular diff, I’d have to actually compare it somewhere. Say, when reviewing a pull request into a protected branch. That’s perfectly doable! I’m already inspecting content in Mail Guard, so feel free to extend GitHub Guard along the same lines. For now, I want to look inside emails. With Git, I just want to authorize requests.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="github-mcp" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Which calls go through MCP and which go through gh?
+  </button>
+  <div class="ia-reveal-body" id="github-mcp" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Hermes runs both <code>git</code> and the GitHub CLI (<code>gh</code>) in the shell. My <code>github_guard</code> MCP server talks to Hermes over <code>stdio</code> and calls the guard’s HTTP API on the other side. It has just four tools.</p>
+<p>It checks the rules with <code>github_policy</code>. Here are the arguments for <code>github_<wbr>request_<wbr>write_<wbr>access</code>:</p>
+<p class="ia-code-label"><strong>Arguments for the github_request_write_access MCP tool</strong></p>
+<pre><code class="language-json">{
+  &#34;repo&#34;: &#34;zahrada&#34;,
+  &#34;duration_hours&#34;: 1,
+  &#34;scope&#34;: &#34;contents_write&#34;,
+  &#34;reason&#34;: &#34;Add the pump model to the README.&#34;
+}</code></pre>
+<p>It uses <code>github_<wbr>check_<wbr>write_<wbr>access</code> to check the status and activate the grant once approved. Finally, it calls <code>github_<wbr>revoke_<wbr>write_<wbr>grant</code>. This API, the egress webhook and key enrollment <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/README.md">each have their own role</a>.</p>
+<p>I’ve tried writing to a repository, and I’ve also seen a subsequent request outside the approved scope get denied.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="github-rozsah" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>What can I enforce for the REST API, GraphQL and git push?
+  </button>
+  <div class="ia-reveal-body" id="github-rozsah" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>I haven’t added a new “may only change the README” permission to GitHub. The guard decides whether to use one of GitHub’s existing permissions for a given request. If I wanted to base that decision on the contents too, I could put my own proxy in the path, just as I did for email. It would have to understand what it was looking at.</p>
+<p>I can request 1 to 24 hours for a single repository. <code>contents_write</code> means <code>contents: write</code> and <code>metadata: read</code>. For <code>contents_and_pr_write</code> I add <code>pull_requests: write</code>.</p>
+<p><strong>REST.</strong> From the method and path <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/github_guard/policy.py">I can identify the operation</a>. I can allow writes to content without allowing changes to branch rules, secrets or webhooks.</p>
+<p><strong>GraphQL.</strong> How can I tell from <code>POST /graphql</code> whether it’s asking a question or changing something? I can’t. I don’t inspect the body. So even during the approved hour I only add a read-only token. Some <code>gh</code> operations won’t work even after approval.</p>
+<p><strong>Git.</strong> I can’t tell from <code>git-receive-pack</code> which files are in the commit. GitHub has to enforce repository rules and the fact that the token lacks the <code>workflows</code> permission. Mind you, that doesn’t stop someone changing a script that an existing workflow runs. If that worries me, I’ll give the agent a different repository and bring the change over myself.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article>
+</div>
+</section><section class="ia-group" id="schvalovani">
+<h2 class="ia-group-title">What else can I let it do?</h2>
+<div class="ia-card-list">
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-07" data-ia-card-button>
+    <span class="ia-card-num">07</span>
+    <span class="ia-card-title">Does my phone buzz every time a guard says no?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-07" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>I hope not. I’d throw it away in no time.</p>
+<p>When Hermes can’t find the invoice in the last 90 days, it can ask me whether it should request access to the archive. If I say yes in the chat, <strong>I’ve agreed that it can ask</strong>. I haven’t let it read a single older email yet.</p>
+<figure class="ia-figure">
+  <a href="./snimky/vyjimky.svg" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/vyjimky.svg" alt="I use the same Agent Approval Kit for both guards. Each guard verifies the approval and enforces its own permissions." loading="lazy">
+  </a>
+  <figcaption>I use the same Agent Approval Kit for both guards. Each guard verifies the approval and enforces its own permissions.</figcaption>
+</figure>
+<p>Hermes asks <strong>the relevant guard</strong> for an exception over MCP. The guard checks whether that’s even something it’s allowed to request. Only then does it contact <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/docs/architecture.md">Agent Approval Kit</a>. That way I only had to write the approval website and notifications once. I use the Kit’s verification library in both guards.</p>
+<p>What if the agent asks whether it could have that password reset link after all? <strong>I don’t have an exception for that.</strong> Archive access changes the date range, not the filters. Likewise, a rejected <code>git push</code> doesn’t trigger an approval request by itself.</p>
+
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-08" data-ia-card-button>
+    <span class="ia-card-num">08</span>
+    <span class="ia-card-title">What does the Approve once button on my phone actually mean?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-08" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Hermes shows me a short code. My phone says “Open the app to review a request.” That’s it. No details from my email, and definitely no Approve button on the lock screen.</p>
+<p>I tap the notification, compare the code with the one in the chat and, most importantly, read what the agent is asking for. Here are both requests on <a href="https://github.com/tkubica12/agent-approval-kit/tree/v0.5.0">the actual Kit website</a>, using made-up data. I’ve split the long screens in two. Click to enlarge them.</p>
+<div class="ia-summary-grid">
+<figure class="ia-figure">
+  <a href="./snimky/archiv.png" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/archiv.png" alt="Email: 15 minutes to search June 2022." loading="lazy">
+  </a>
+  <figcaption>Email: 15 minutes to search June 2022.</figcaption>
+</figure>
+<figure class="ia-figure">
+  <a href="./snimky/github.png" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/github.png" alt="GitHub: one hour of write access to the zahrada repository." loading="lazy">
+  </a>
+  <figcaption>GitHub: one hour of write access to the zahrada repository.</figcaption>
+</figure>
+</div>
+<p><strong>Notice the three different time limits for email.</strong> I have five minutes to approve. Once the grant is active, the agent has fifteen minutes to work. And the month it can search is June 2022. It gets ten searches, five message reads and three attachment previews.</p>
+<p>Have I only allowed it to read emails about pumps? No. How would my code know the hose was related to the pump? Even five completely unrelated emails might be a lot.</p>
+<p><strong>On GitHub I approve once, but it can write repeatedly.</strong> Up to an hour, in one repository. Not one push, and certainly not one particular diff!</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="registrace" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>How do I register a passkey, and what if the notification never arrives?
+  </button>
+  <div class="ia-reveal-body" id="registrace" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<figure class="ia-figure">
+  <a href="./snimky/mobil.png" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/mobil.png" alt="Left: passkey registration and separate notification pairing. Right: manual code entry with two applications ready. This is the website, not an Android system dialog." loading="lazy">
+  </a>
+  <figcaption>Left: passkey registration and separate notification pairing. Right: manual code entry with two applications ready. This is the website, not an Android system dialog.</figcaption>
+</figure>
+<p>I opened my approval site in Chrome on Android. I’d already specified the Google account allowed to sign in. I use <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect</a>, the authorization code flow with <a href="https://www.rfc-editor.org/rfc/rfc7636">PKCE</a>, <code>state</code> and <code>nonce</code>. I ask for <code>openid email</code>, not access to Gmail. The fact that we happen to be searching Gmail has nothing to do with this sign-in.</p>
+<p>I create a <a href="https://fidoalliance.org/passkeys/">passkey</a> with <code>navigator.<wbr>credentials.<wbr>create()</code>. How <a href="https://developer.android.com/identity/passkeys">Android verifies me</a> is up to Android. I’m certainly not sending my fingerprint to my website. The provider may sync the passkey, so I’m not claiming it exists on just one phone.</p>
+<p>Why does registration ask me to sign in with Google again? Now I have a public key and I want to bind it to that identity. The guard issued its own challenge. The <code>nonce</code> for the next sign-in incorporates the key being registered, who it’s for and where I’m registering it. Both the Kit and the guard independently verify Google’s signed ID token, including the identity, audience, validity and <code>nonce</code>. Once I’ve checked the allowed address, I remember the issuer and <code>sub</code>, the user’s identifier with that issuer. The guard also verifies the registration itself and stores the first public key and credential ID separately for each application. You can’t supply a different key with a request or simply replace the original one through the website.</p>
+<p>If the push never arrives, I open the approval site from a bookmark and enter the eight characters manually. The code only locates the request. Either way I need to sign in if I’m not already signed in, and confirm the approval with <code>navigator.<wbr>credentials.<wbr>get()</code>.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="push" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>How do I get notifications without writing an Android app?
+  </button>
+  <div class="ia-reveal-body" id="push" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>I didn’t feel like writing an Android app. The web already does what I need. I added a <a href="https://www.w3.org/TR/appmanifest/">manifest</a>, icons and a <a href="https://www.w3.org/TR/service-workers/">service worker</a>. In Chrome I choose Add to Home screen and, if offered, Install. Now I have a PWA. I allow notifications via the browser’s <a href="https://www.w3.org/TR/push-api/">Push API</a> and confirm pairing with a passkey. One paired browser is enough for all my registered applications.</p>
+<p>The browser gives me a subscription containing a push service endpoint and encryption details. I use <a href="https://www.rfc-editor.org/rfc/rfc8030">Web Push</a>, <a href="https://www.rfc-editor.org/rfc/rfc8291">message encryption</a> and <a href="https://www.rfc-editor.org/rfc/rfc8292">VAPID</a>, which identifies my application server to the push service. The Kit uses its own identity to retrieve the private VAPID key and Google OAuth client secret from Key Vault. Neither can sign an approval on my behalf.</p>
+<p>The encrypted message contains a random link to one request, an expiry time and a language. The <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/kit/sw.js">service worker</a> shows a generic message. On a tap, the identifier travels in a URL fragment. The site removes it and sends it to its own server, which checks the pairing, user and current request again. It isn’t a magic sign-in link. To spare me a blank screen during a cold start, the service worker can display “Connecting…” on its own. <strong>It doesn’t cache the request page for offline approval.</strong></p>
+<p>I don’t need a particular push service SDK or a particular authenticator app. That doesn’t mean there’s no browser-selected push provider involved, or that I don’t use Google for sign-in in this implementation. If push fails, I type in the code. If verification fails, I approve nothing.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="mcp-archiv" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>What does an archive request look like, and what does Hermes get back?
+  </button>
+  <div class="ia-reveal-body" id="mcp-archiv" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Here’s <code>gmail_<wbr>prepare_<wbr>exception</code>. Having the LLM write <code>user_<wbr>requested_<wbr>exception: true</code> is obviously no proof of my consent.</p>
+<p class="ia-code-label"><strong>Example archive request</strong></p>
+<pre><code class="language-json">{
+  &#34;start_date&#34;: &#34;2022-06-01&#34;,
+  &#34;end_date&#34;: &#34;2022-07-01&#34;,
+  &#34;duration_minutes&#34;: 15,
+  &#34;max_searches&#34;: 10,
+  &#34;max_reads&#34;: 5,
+  &#34;max_previews&#34;: 3,
+  &#34;reason&#34;: &#34;Find the pump model on the June invoice.&#34;,
+  &#34;user_requested_exception&#34;: true
+}</code></pre>
+<p>July 1 is excluded. These are whole days in UTC. The response contains the request ID, code, website address, expiry and polling interval. After approval, Hermes uses <code>gmail_<wbr>exception_<wbr>status</code> to collect a <code>grant_id</code> bound to the caller.</p>
+<p>With it, Hermes calls <code>gmail_<wbr>exception_<wbr>search</code>, <code>gmail_exception_read</code>, <code>gmail_<wbr>exception_<wbr>attachment_<wbr>preview</code> and finally <code>gmail_<wbr>revoke_<wbr>exception</code>. Ordinary searches still see only the last 90 days.</p>
+<p>I’ve set my <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#historical-access">upper limits</a> to one hour, 25 searches, 15 reads and 10 previews. There’s no reason to ask for the maximum every time.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-09" data-ia-card-button>
+    <span class="ia-card-num">09</span>
+    <span class="ia-card-title">How does the guard know I approved June and not the whole year?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-09" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Imagine I approve June 2022 on my phone, then the guard gets the news that I approved the request, along with a request for the whole year. Who should notice the mismatch? Whoever has access to the data. So, the guard. And it needs something to compare the request against.</p>
+<p><a href="https://openid.net/specs/authorization-api-1_0-final.html">AuthZEN</a> gives me a common language for asking whether someone may do something. <a href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> lets me verify a signature. The way I bind the signature to a particular request is my own implementation in the Kit.</p>
+<figure class="ia-figure">
+  <a href="./snimky/souhlas.svg" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/souhlas.svg" alt="Hermes asks for June 2022. After I sign, Mail Guard asks again and checks the proof against the request it saved. Only then can it grant limited access." loading="lazy">
+  </a>
+  <figcaption>Hermes asks for June 2022. After I sign, Mail Guard asks again and checks the proof against the request it saved. Only then can it grant limited access.</figcaption>
+</figure>
+<p>What if somebody changes June to the entire year? The signed challenge won’t match what the guard expects. What if I turned off archive access altogether while the request was pending? The signature will check out. I still won’t let the agent in. That’s why the guard asks for a fresh decision after approval.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="authzen" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>AuthZEN: why ask again after approval?
+  </button>
+  <div class="ia-reveal-body" id="authzen" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>The <a href="https://openid.net/specs/authorization-api-1_0-final.html">Authorization API 1.0</a> asks who (<code>subject</code>) wants to do what (<code>action</code>) to which resource (<code>resource</code>) and under what circumstances (<code>context</code>). This has been a final specification since January 2026.</p>
+<p>I’ve also used the <a href="https://openid.github.io/authzen/authzen-access-request-approval-profile-1_0.html">AuthZEN Access Request and Approval Profile</a>, still a work in progress (Draft 1, December 18, 2026). Here’s how my Kit works:</p>
+<ol>
+<li>The guard verifies the caller, checks its own limits and saves the exact parameters, including request ID and expiry. It sends them to <code>POST /access/<wbr>v1/<wbr>evaluation</code>. The answer is no, but <code>context.<wbr>access_<wbr>request</code> says it’s possible to apply for access.</li>
+<li>Only a separate <code>POST /access/<wbr>v1/<wbr>requests</code> tied to the original decision creates a task, a code and possibly a notification. Polling the status doesn’t make my phone buzz again.</li>
+<li>I sign the request on the website. When the guard sees <code>approved</code>, <strong>it asks for a decision again</strong>, this time referencing the approval in <code>context.approval</code>. The rules could have changed in the meantime.</li>
+<li>Only an affirmative decision comes with proof. <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/approval_kit/proof.py">The guard verifies it independently</a> against its own copy of the request and the public key it stored. It consumes the approval once and still applies its own rules to the operation.</li>
+</ol>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="webauthn" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>WebAuthn: what does the guard verify, and what do I still have to trust?
+  </button>
+  <div class="ia-reveal-body" id="webauthn" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Here’s the trick. <a href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> lets me choose the challenge. Besides a fresh random value, the inputs include the original query with its parameters, a fingerprint of the caller, the application, target service, owner, purpose, request ID and expiry. The guard computes the challenge itself and checks the signature, credential ID, origin, RP ID and whether user verification took place. A different date range won’t match. This particular binding to a passkey and the way I consume an approval are my implementation, not mandatory features of every AuthZEN server.</p>
+<p>What do I still trust? That the approval site actually displays what it’s asking me to sign. WebAuthn Level 3 has been a W3C Recommendation since August 2026, but my phone still doesn’t read the page for me. Nor can I prove I actually compared those two codes. If I let the agent control my signed-in browser, change how the guard is deployed, or modify the approval website or its DNS, I’ve gone to a lot of trouble for very little.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-10" data-ia-card-button>
+    <span class="ia-card-num">10</span>
+    <span class="ia-card-title">What do the standards cover, and what did I have to write myself?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-10" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>What I like about the AuthZEN discussions is how quickly they bring us back to the pump. <a href="https://github.com/openid/authzen/issues/787">Which parts of the context must still match the next time I ask?</a> I can’t change June to December. But if I insisted that even the current time had to stay the same, how long would my approval last?</p>
+<p>And <a href="https://github.com/openid/authzen/issues/737">what does “once” actually mean?</a> Suppose I’m approving a refund instead of looking for an invoice. The request went out, but the reply never came back. May I ask again whether I still have permission? And may I send the money again? Those are two very different questions. In my setup, one approval is consumed when the grant is activated. Each guard keeps track of how much the agent can then do under that grant.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="oauth" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Doesn’t standard OAuth already do this?
+  </button>
+  <div class="ia-reveal-body" id="oauth" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>I used OAuth to let the connector read my Gmail. Whether Hermes can spend the next fifteen minutes searching mail from June 2022 is a separate decision that Mail Guard makes based on the current rules and my approval.</p>
+<div class="ia-table-wrap" role="region" aria-label="Authorization standards compared" tabindex="0">
+<table>
+<thead>
+<tr>
+<th>What this reminds me of</th>
+<th>What I actually use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.rfc-editor.org/rfc/rfc6749">OAuth 2.0</a> and <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">authorization in MCP</a></td>
+<td>The connection handles delegated access to Google. MCP describes tools and, over HTTP, also covers access to the MCP server. Neither tells me whether to strip a payment card number from an invoice. And a token meant for my server isn’t a token for the service behind it.</td>
+</tr>
+<tr>
+<td><a href="https://www.rfc-editor.org/rfc/rfc8628">Device Authorization Grant, RFC 8628</a></td>
+<td>Think <code>az login --use-device-code</code>. One computer displays a code, you enter it on another. A similar user experience, but my Kit isn’t an OAuth server issuing a token to the agent this way.</td>
+</tr>
+<tr>
+<td><a href="https://openid.net/specs/openid-client-initiated-backchannel-authentication-core-1_0.html">OpenID Connect CIBA Core 1.0</a></td>
+<td>The client initiates sign-in directly with the identity provider. The user can interact on another device. My phone buzzing too doesn’t mean I’ve implemented CIBA.</td>
+</tr>
+<tr>
+<td><a href="https://www.rfc-editor.org/rfc/rfc9396">Rich Authorization Requests, RFC 9396</a></td>
+<td>Instead of a generic scope, I want to describe a specific payment, for example. I borrowed the idea of <code>authorization_details</code> with typed parameters for one operation. In my setup it’s part of the AuthZEN query context, not an OAuth grant.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+      </div>
+    </div>
+  </div>
+</div><p>Right now I write the services at both ends of the wire, and they fit together nicely. What happens when I want my agent to use a service one of you runs? How do I introduce my agent to you, and how will you know whom it’s acting for?</p>
+<p>That’s why I’m following <a href="https://openid.net/specs/aauth-protocol-1_0.html">AAuth Protocol 1.0</a>, currently draft 00 from December 6, 2026. It binds the agent’s identity to the key it uses to sign requests. The standards are evolving quickly and I don’t think the market has quite figured this out yet. I’d keep an eye on it.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="stav" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>What if the website shuts down while I’m approving a request?
+  </button>
+  <div class="ia-reveal-body" id="stav" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Think about this. One replica gets the request, I go looking for my phone, a second replica shows it to me and after I approve it the guard asks a third one. The first replica might no longer exist. With regular polling it’s unlikely to go idle, but I don’t want to depend on nothing going wrong with it. And what if two requests reach Mail Guard at the same time with just one attachment preview left?</p>
+<p>The Kit keeps pending requests, sessions, registered public keys and push pairings in <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/kit/store.py">private Blob Storage</a>. At my scale, a single JSON document with a size limit is enough. Each guard has <strong>its own state</strong>, out of reach of both the Kit and the agent. That includes its pinned public key, original request, record of consumed approvals and active grants. Mail Guard also counts the remaining operations. Things like the GitHub token cache or the loaded ONNX model don’t need to survive losing a replica.</p>
+<p>Both replicas read that there’s one preview left. The first writes zero on condition that the blob’s ETag hasn’t changed since the read. The second fails that check. It reloads the current state and finds it’s out of luck. I deduct the attempt <strong>before</strong> calling the provider. If I then fail to read the attachment, I’ve lost an attempt. I much prefer that to handing out two attachments for one attempt. Locally, on persistent disk, I use a SQLite transaction with <code>BEGIN IMMEDIATE</code> for the same thing. And if it takes me more than five minutes to find my phone, even perfect persistence won’t help. The request has expired.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="nasazeni" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>What runs where in Azure, and how much does a cold start cost me?
+  </button>
+  <div class="ia-reveal-body" id="nasazeni" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Both guards and the Kit need to handle HTTP requests. Given the size of our household, a thorough analysis of expected traffic led me to conclude that most of the time there won’t be any.</p>
+<p>I chose <a href="https://learn.microsoft.com/azure/container-apps/express-overview">Azure Container Apps Express</a>. I want scale to zero and a fast cold start. I’ve set it to 0–4 replicas. In an isolated test in Sweden Central with 1 vCPU and 2 GiB of RAM for Mail Guard, I measured <strong>3.69 seconds</strong> from zero to a response on <code>GET /healthz</code>. But a health check doesn’t read my mail. I separately measured <strong>2.73 seconds</strong> for the first load and inference of the Horizon model, then around <strong>56 ms</strong> per inference. This isn’t an SLA, and adding the two numbers won’t tell you how long Hermes will take to answer your question about the garden.</p>
+<p>In my own deployment there’s a shared Azure Front Door in front of the approval website. I’ve disabled caching and regular health probes for that origin so the probes don’t wake up a service I’ve scaled to zero.</p>
+<p>Storage and Key Vaults are behind a Network Security Perimeter in Enforced mode. I control data access separately with roles for each managed identity. I describe the infrastructure in Bicep, deploy via GitHub Actions with OIDC federation and pull images from GHCR by verified SHA-256 digest rather than whatever <code>latest</code> means today. I don’t want my agent to have that deployment access. You can use the <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/deploy/README.md">public deployment examples</a> independently. You don’t need my infrastructure.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article>
+</div>
+</section><section class="ia-closing" aria-label="Takeaway">
+<div class="ia-quote ia-prose">
+<p>The less I have to trust my agent, the more work I can entrust to it.</p>
+</div>
+</section>
+</main>
+<footer class="ia-footer">
+<div class="ia-article-nav">
+  <a href="../../../en/">← All interactive articles</a>
+</div>
+
+<section class="ia-related" aria-labelledby="related-title">
+  <p class="ia-related-kicker">Recommended next</p>
+  <h2 id="related-title"><a href="../../2026/digital-worker-hermes-na-azure/">How I built a digital coworker on Azure that learns on the job</a></h2>
+  <p>Continues the same topic: AI agents and coding. Teaching a digital coworker how a team works: Hermes turns corrections into skills, contacts the right person in Teams and hibernates on Azure between tasks. A channel simulator lets you try it without Teams admin access.</p>
+  <p class="ia-related-meta"><time datetime="2026-11-24">24. 11. 2026</time></p>
+</section>
+<p>Agent-friendly version: <a href="./source.md">source.md</a> · <a href="./caveman.md">caveman.md</a> · <a href="https://github.com/tkubica12" rel="noopener">GitHub</a> · <a href="https://github.com/tkubica12/tkubica12.github.io" rel="noopener">site source</a></p>
+</footer>
+</div>
+<script src="../../../assets/interactive-article.js"></script>
+</body>
+</html>

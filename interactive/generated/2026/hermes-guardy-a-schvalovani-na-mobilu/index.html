@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="cs-CZ">
+<head>
+<script>
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("clawpilotTheme");
+  const isTheme = (value) => value === "light" || value === "dark";
+  let stored = null;
+  try { stored = localStorage.getItem("interactive-article-theme"); } catch {}
+  const system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", isTheme(requested) ? requested : isTheme(stored) ? stored : system);
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Jak nechat agenta najít fakturu, ale neprozradit mu PIN k boxu. Mail Guard filtruje odpovědi, GitHub Guard rozhoduje o zápisu a výjimky schvaluji přes passkey mimo kontejner agenta.">
+<link rel="canonical" href="/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+<style>
+:root {
+  --cp-bg: #ffffff;
+  --cp-bg-elevated: #f8fafc;
+  --cp-surface: #f6f8fa;
+  --cp-surface-soft: #eef2f6;
+  --cp-panel: #ffffff;
+  --cp-text: #172033;
+  --cp-text-muted: #475569;
+  --cp-text-soft: #64748b;
+  --cp-border: #d8dee9;
+  --cp-border-strong: #b6c2cf;
+  --cp-accent: #0969da;
+  --cp-accent-soft: rgba(9, 105, 218, 0.08);
+  --cp-link: #0969da;
+  --cp-success: #1a7f37;
+  --cp-warning: #9a6700;
+  --cp-danger: #cf222e;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --cp-bg: #0d1117;
+  --cp-bg-elevated: #161b22;
+  --cp-surface: #161b22;
+  --cp-surface-soft: #21262d;
+  --cp-panel: #0d1117;
+  --cp-text: #f0f6fc;
+  --cp-text-muted: #c9d1d9;
+  --cp-text-soft: #8b949e;
+  --cp-border: #30363d;
+  --cp-border-strong: #484f58;
+  --cp-accent: #58a6ff;
+  --cp-accent-soft: rgba(88, 166, 255, 0.13);
+  --cp-link: #58a6ff;
+  --cp-success: #3fb950;
+  --cp-warning: #d29922;
+  --cp-danger: #f85149;
+  color-scheme: dark;
+}
+</style>
+<link rel="stylesheet" href="../../assets/interactive-article.css">
+<title>Jak jsem u Hermese řešil přístup k mailům a zápis na GitHub: AuthZEN a passkey v mobilu</title>
+
+<link rel="alternate" hreflang="cs-CZ" href="/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+<link rel="alternate" hreflang="en" href="/en/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+<link rel="alternate" hreflang="x-default" href="/2026/hermes-guardy-a-schvalovani-na-mobilu/">
+</head>
+<body>
+<div class="ia-controls" aria-label="Ovládání článku">
+  <button class="ia-control" type="button" data-expand-all>Rozbalit vše</button>
+  <button class="ia-control" type="button" data-collapse-all>Sbalit vše</button>
+  <button class="ia-control theme" type="button" data-theme-toggle>Tmavý režim</button>
+</div>
+<div class="ia-page">
+<header class="ia-header">
+  <div class="ia-author-row"><img class="ia-avatar ia-avatar-small" src="../../assets/img/avatar.png" alt="Tomáš Kubica" width="40" height="40" decoding="async"><p class="ia-eyebrow">Osobní agenti v Azure</p></div>
+  <h1 class="ia-title">Jak jsem u Hermese řešil přístup k mailům a zápis na GitHub: AuthZEN a passkey v mobilu</h1>
+  <p class="ia-subtitle">Proč si kvůli mailu píšu vlastní API, ale na GitHub nechám Hermese používat obyčejný git? A jak mu z mobilu povolím na čtvrt hodiny číst čtyři roky starou poštu, když nevěřím ani kontejneru, ve kterém běží?</p>
+  <p class="ia-date"><time datetime="2026-12-30">30. 12. 2026</time></p>
+  <nav class="ia-links" aria-label="Navigace článku">
+<a href="../../">← Všechny interaktivní články</a>
+<a href="./" aria-current="page" lang="cs-CZ" hreflang="cs-CZ">CZ</a>
+<a href="../../en/2026/hermes-guardy-a-schvalovani-na-mobilu/" lang="en" hreflang="en">EN</a>
+<a href="./source.md">source.md</a>
+<a href="./caveman.md">caveman.md</a>
+</nav>
+</header>
+<main id="content">
+<div class="ia-prose">
+<p>V článku o <a href="../../2026/vanocni-tokeny-a-budoucnost-software/">vánočních tokenech</a> jsem nakousl svoje řešení osobních Hermes agentů pro rodinu. Proč si prostě nepřipojím Gmail přes MCP a nedám agentovi příslušná oprávnění? Tak třeba smí posílat maily. Komu? V rámci rodiny klidně. Jen tak kamkoli ani náhodou. Kam do toho oprávnění napíšu whitelist těch pár adres?</p>
+<p>Tak mu dám jenom read-only přístup a mám vystaráno, ne? Mně vůbec nevadí, když si přečte celý mail, ve kterém mi nějaký e-shop píše, že mi posílá lampičku. A co když mi z nějaké aplikace přijde magic link pro přihlášení, odkaz na reset hesla nebo jednorázový kód? <strong>Tohle můj agent nesmí vidět nikdy.</strong></p>
+<p>Pokud někdo přes prompt injection z mého agenta vytáhne, kde jsem si koupil osvětlení, asi to přežiju. Pokud si ale tímhle způsobem vyresetuje moje heslo k nějaké službě, kde nemám pořádné MFA, třeba s passkey na mobilu, mám obrovský problém.</p>
+<p>A co když zrovna tenhle jeden mail chci poslat někomu mimo rodinu? To už bych chtěl schválit já. Žádost potvrdím přes passkey na svém mobilu a chci, aby si příslušná služba uměla kryptograficky ověřit, <strong>co přesně jsem schválil</strong>.</p>
+</div>
+<section class="ia-group" id="klice">
+<h2 class="ia-group-title">Kudy tečou data a kdo rozhoduje</h2>
+<div class="ia-card-list">
+<article class="ia-card is-open" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="true" aria-controls="card-01" data-ia-card-button>
+    <span class="ia-card-num">01</span>
+    <span class="ia-card-title">Proč mail prochází guardem, ale git push ne?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-01" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Chci, aby mi Hermes řekl, že mám balíček z e-shopu v boxu, ale nedostal PIN k jeho otevření. Pomůže mi, když cestou do Gmailu zkontroluji, že jde o čtení? No nepomůže. Ten PIN je přece v <strong>odpovědi</strong>. Tady tedy potřebuji aktivně prohlížet obsah, ne jen autorizovat.</p>
+<p>U <code>git push</code> mi pro změnu stačí z <strong>požadavku</strong> poznat, do kterého repozitáře se zapisuje. Pak se podívám, jestli jsem do něj zrovna teď povolil zápis. Kdybych chtěl schvalovat jednotlivé změny v kódu, tak mi to stačit nebude. V mém případě tedy řeším pokročilou autorizaci, ale přes můj guard nemusí téct celá komunikace.</p>
+<figure class="ia-figure">
+  <a href="./snimky/cesty.svg" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/cesty.svg" alt="Modře jde požadavek na mail přes guard. Zeleně jde git push přes proxy na GitHub. GitHub Guard dostane dotaz na oprávnění, ne samotný commit. Vynucení obstará egress proxy v ACA." loading="lazy">
+  </a>
+  <figcaption>Modře jde požadavek na mail přes guard. Zeleně jde git push přes proxy na GitHub. GitHub Guard dostane dotaz na oprávnění, ne samotný commit. Vynucení obstará egress proxy v ACA.</figcaption>
+</figure>
+<p><strong>Pošta.</strong> Hermes zavolá <code>gmail_read</code> na lokálním MCP serveru. Ten přes HTTP požádá <a href="https://github.com/tkubica12/agent-mail-guard/tree/v0.12.0">Mail Guard</a> o zprávu. Guard si ji přes spravovaný konektor v Azure přečte, vyndá z ní třeba ten PIN a teprve pak ji vrátí. Někdy zadrží celou zprávu.</p>
+<p><strong>GitHub.</strong> Hermes spustí v shellu <code>git push</code>. Egress proxy <a href="https://learn.microsoft.com/azure/container-apps/sandboxes-egress-policies">ACA Sandboxu</a> se přes <strong>egress webhook ACA</strong> zeptá <a href="https://github.com/tkubica12/agent-github-guard/tree/v0.3.0">GitHub Guardu</a>, co s požadavkem. Když ho guard povolí, pošle do té proxy i token, který si obstaral od GitHubu. Proxy nastaví hlavičku a pošle data dál. GitHub ještě vynutí svoje pravidla.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="harness-proxy" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Proč použít egress webhook v ACA místo hooku v Hermesu?
+  </button>
+  <div class="ia-reveal-body" id="harness-proxy" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p><strong>Hook v Hermesu</strong> volá harness uvnitř kontejneru. Výborně se mi hodí třeba na to, abych agentovi poradil, jak upravit dotaz. Jenže co když si místo volání nástroje napíše vlastní Python skript nebo někdo dokáže harness obejít? Nechci být závislý na tom, že se hook vůbec zavolá.</p>
+<p><strong>Egress webhook ACA</strong> volá proxy mimo kontejner. Pro <code>github.com</code> a <code>api.github.com</code> jsem té proxy nastavil, že se musí zeptat GitHub Guardu. Platí to pro <code>git</code>, <code>gh</code> i ten Python. Nedovolá se? Mám nastaveno <code>failBehavior: Deny</code>.</p>
+<p>U mailu je to ještě jinak. Skript může klidně zavolat API Mail Guardu sám. Filtry běží až tam a přihlašovací údaje, se kterými by si mohl přečíst poštu přímo z Gmailu, jsem mu nedal.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="gmail-token" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Gmail: proč mám MCP dvakrát a kdo má token do Googlu?
+  </button>
+  <div class="ia-reveal-body" id="gmail-token" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Na jedné straně je Hermes a vedle něj můj malý MCP server. Povídají si přes <code>stdio</code>. Server je současně HTTP klientem Mail Guardu. Cestou ven doplní egress proxy do hlavičky <code>Authorization</code> krátkodobý Entra token managed identity. Tomu se říká credential injection (stane se to mimo kontejner s Hermesem, tam, kam AI nemůže koukat). <strong>Token je pro Mail Guard, ne pro Gmail.</strong> Guard ověří příjemce tokenu, volajícího a jeho roli.</p>
+<p>Na druhé straně je <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/guard/gmail.py">Mail Guard pro změnu MCP klientem</a>. Vlastní managed identitou se prokáže službě <a href="https://learn.microsoft.com/azure/connector-namespace/connector-namespace-overview">Azure Connector Namespace</a>. Smí použít konkrétní spravovaný MCP server a konkrétní OAuth connection ke Googlu. Hermes nesmí.</p>
+<p>Přístupové údaje ke Googlu a jejich obnovu tedy řeší connection. V Bicepu narazíte na <code>Microsoft.<wbr>Web/<wbr>connectorGateways</code>.</p>
+<p>Když místo toho použiju IMAP s přihlašovacím jménem a heslem, jsou v Azure Key Vaultu a identita příslušného guardu si je musí vyzvednout. Takže heslo v paměti aplikace opravdu je. <strong>V paměti Mail Guardu, ne Hermese.</strong> Hermes nemá právo si ho z Key Vaultu přečíst a guard mu ho přes svoje API nikdy nevrací.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="github-token" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>GitHub: co přesně vrací guard proxy a kde sebere token?
+  </button>
+  <div class="ia-reveal-body" id="github-token" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Kdybych vám teď ukázal konfiguraci svého Hermese, našli byste tam tohle:</p>
+<p class="ia-code-label"><strong>Hodnota proměnné pro GitHub CLI</strong></p>
+<pre><code class="language-bash">GH_TOKEN=egress-proxy-injected</code></pre>
+<p>To je celá hodnota, nic jsem nezačernil. GitHubu by byla platná asi jako mrtvému zimník. Ale <code>gh</code> je spokojené, že nějakou má.</p>
+<p>Proxy pošle na <code>/api/egress/github</code> mimo jiné jméno serveru, HTTP metodu a cestu. <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/github_guard/policy.py">Guard má tři možnosti</a>:</p>
+<ul>
+<li><code>Allow</code> – pusť požadavek dál bez doplnění mých přihlašovacích údajů. Třeba čtení cizího veřejného repozitáře.</li>
+<li><code>Deny</code> – zastav ho. Třeba zápis bez platného oprávnění.</li>
+<li><code>Transform</code> – nastav hlavičku <code>Authorization</code> na hodnotu, kterou ti posílám, a pokračuj.</li>
+</ul>
+<p>Ve třetím případě tedy <strong>GitHub Guard s GitHubem opravdu komunikuje</strong>. Jen si s ním nepovídá o mém commitu. <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/github_guard/github_app.py">Žádá ho o installation access token</a> pro GitHub App. Privátní klíč si svojí managed identitou přečte z Key Vaultu a podepíše jím krátkodobé JWT. Proxy dostane hlavičku s tokenem, nikoli privátní klíč. <code>git</code> nedostane ani jedno.</p>
+<p><a href="https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app">Token platí hodinu</a>, takže ho guard může použít opakovaně. Rozhodnutí ale proxy necachuje (<code>cacheTtlSeconds: 0</code>). Při dalším požadavku se ptá znovu. Odvolat oprávnění v guardu a zneplatnit už vydaný token na GitHubu jsou dvě různé věci.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="zdrojaky" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Kde najdu zdrojáky?
+  </button>
+  <div class="ia-reveal-body" id="zdrojaky" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Můj osobní Hermes má svůj vlastní počítač v <a href="https://learn.microsoft.com/azure/container-apps/sandboxes-egress-policies">Azure Container Apps Sandboxu</a>. Vycházím z <a href="https://github.com/tkubica12/agent-demos/tree/main/autopilots-on-azure">autopilots-on-azure</a>, o kterém jsem psal v článku o <a href="../../2026/digital-worker-hermes-na-azure/">digitálním kolegovi v Azure</a>.</p>
+<p>Svoje domácí repo z opatrnosti nezveřejňuji, ale <a href="https://github.com/tkubica12/agent-mail-guard/tree/v0.12.0">Agent Mail Guard</a>, <a href="https://github.com/tkubica12/agent-github-guard/tree/v0.3.0">Agent GitHub Guard</a> a <a href="https://github.com/tkubica12/agent-approval-kit/tree/v0.5.0">Agent Approval Kit</a> najdete na mém GitHubu. Odkazuji na konkrétní veřejné verze, ne na výpis toho, co mi zrovna běží doma v Azure.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article>
+</div>
+</section><section class="ia-group" id="guardy">
+<h2 class="ia-group-title">Co smí agent sám a co se k němu vůbec dostane</h2>
+<div class="ia-card-list">
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-02" data-ia-card-button>
+    <span class="ia-card-num">02</span>
+    <span class="ia-card-title">Kolik pošty mu dovolím prohledat?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-02" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Abych vám tady nemusel ukazovat svoje maily, vymyslíme si pro dnešek jiný příklad. Nefunguje mi čerpadlo na zahradě, štítek je nečitelný a potřebuji koupit náhradní díl. Co je to za typ? Kupoval jsem ho, tuším, v červnu 2022. Zkuste si, co v takovém případě děláte vy.</p>
+<p>Hledám čerpadlo. Nic moc. Aha, kupoval jsem tam i hadici a u té si dodavatele pamatuji. Najdu potvrzení objednávky, v něm číslo objednávky a podle něj konečně fakturu.</p>
+<p>Kolikrát se mě má agent zeptat, jestli smí pokračovat? A co bude v dotazu? Smím si přečíst mail s předmětem „Potvrzení objednávky“? No jak to mám proboha vědět, vždyť jsem ho ještě nečetl. To si ho mám otevřít, přečíst a pak mu říct, že si ho může přečíst taky?</p>
+<p>Rozhodl jsem se tedy, že bez ptaní smí jen do nejnovější pošty. Zatím mám nastavených <strong>posledních 90 dní</strong>. Guard kontroluje datum doručení u každého výsledku. Když mi ale začne prohledávat několik let starý archiv, už mi to přijde podezřelé. Chci o tom vědět a chci to schválit. Třeba kvůli té faktuře z června 2022.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="limity" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Když omezím počet výsledků na deset, kolik mailů může přečíst?
+  </button>
+  <div class="ia-reveal-body" id="limity" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Kdybych omezil jen <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#http-api">velikost stránky</a>, tak klidně všechny, po deseti. Jenže přetahat si kvůli jednomu čerpadlu celou moji poštu je přesně to, co bych čekal od útočníka. A navíc to stojí spoustu tokenů.</p>
+<p>Z <code>next_page_token</code> Hermes pozná, že může pokračovat. No dobře, tak se zeptá stokrát, ne?</p>
+<p>Právě proto si Mail Guard pamatuje, kolik hledání jsem mu v archivu schválil. <strong>Každá další stránka je další hledání.</strong> Povolím mu jich třeba deset. Na jedenácté už potřebuje nový souhlas. Najednou se vyplatí přidat do dotazu jméno dodavatele, klíčové slovo nebo zúžit časové okno. Vedle toho můžu nastavit i <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#quotas">denní kvóty na počet operací, zpráv a objem dat</a>.</p>
+<p>Pro každou schránku mám samostatnou instanci <a href="https://github.com/tkubica12/agent-mail-guard/tree/v0.12.0">Agent Mail Guardu</a>. Ten můj umí hledat a číst. Neumí poslat mail, smazat ho, přemístit, ba ani označit za přečtený. Ten whitelist příjemců z úvodu je příklad toho, co bych chtěl hlídat, kdybych mu odesílání povolil.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-03" data-ia-card-button>
+    <span class="ia-card-num">03</span>
+    <span class="ia-card-title">Proč je čtení mailu někdy i zápis?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-03" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Zapomněl jsem heslo. Jak ho změním? Nechám si poslat mail. Aha.</p>
+<p>U rozpoznaného resetu hesla nebo přihlašovacího kódu proto zadržím celou zprávu včetně předmětu a náhledu. U balíčku bych si naopak rád nechal co nejvíc. Dejme tomu, že mi přijde tohle:</p>
+<div class="ia-summary-grid">
+  <div class="ia-summary-item"><strong>Co si přečte guard</strong><p>Zásilka Z123 je v boxu U Lípy. Vyzvedněte si ji do pátku do 18 hodin. PIN pro otevření: 123456.</p></div>
+  <div class="ia-summary-item"><strong>Co má vidět Hermes</strong><p>Zásilka Z123 je v boxu U Lípy. Vyzvedněte si ji do pátku do 18 hodin.</p></div>
+</div>
+<p>Číslo zásilky mu nechám, ať mi ji může sledovat. PIN a odkaz na otevření boxu se snažím vyndat. Že pokaždé poznám PIN, na to bych si nevsadil. Ale pořád mi přijde lepší poznat ho většinou než nikdy.</p>
+<p>U resetu hesla mám navíc jednu docela podstatnou výhodu. Útočník může kliknout na „Zapomněl jsem heslo“ a doufat, že se přes mého agenta dostane ke kódu. Jenže <strong>ten mail nepíše útočník</strong>. Posílá ho příslušná služba a podobu zprávy si útočník obvykle nemůže upravit tak, aby mi prošla kontrolou.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="nahled" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Proč si vyrábím vlastní náhled zprávy
+  </button>
+  <div class="ia-reveal-body" id="nahled" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Při hledání vracím agentovi jen krátký textový náhled. Proč utrácet tokeny za celé maily, když ho z deseti zajímá jeden? O ten si pak řekne sám.</p>
+<p>A co když mi Gmail vrátil PIN už <strong>ve výsledku hledání</strong>? <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/guard/service.py">Původní úryvek od poskytovatele nepřeposílám</a>. Vyrábím ho znovu z očištěného textu. Jinak vám krásně zamaskuji kód v těle mailu, jenomže vy už ho dávno máte.</p>
+<p>Kontroluji i dostupné alternativní verze těla a názvy příloh. Z HTML vyrábím Markdown, nestahuji obrázky, z odkazu nechám jeho text. Platí to i po schválení přístupu do archivu.</p>
+<p>Tohle není anonymizace. Jméno, adresu nebo co a za kolik jsem koupil tam nechávám záměrně. To je pro mě podstatné. Ale PIN na vyzvednutí ne, natož pak kód k resetování hesla. To bych měl opravdu dělat jen sám.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-04" data-ia-card-button>
+    <span class="ia-card-num">04</span>
+    <span class="ia-card-title">Na co mu dávat celé PDF?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-04" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Teď jsem nechal Hermese dohledat jeden několik let starý dokument. Našel mail, v něm elektronicky podepsané PDF, z něj si přečetl zkrácený textový náhled a po skončení práce přístup do archivu zase odvolal. To mi stačilo. Nebylo trochu riskantní nechat ho zpracovávat kdejakou přílohu? Ani ne. <strong>On ten podepsaný dokument vůbec neměl.</strong></p>
+<div class="ia-steps">
+  <h3 class="ia-steps-title">Od hledání k jednomu řádku na faktuře</h3>
+  <ol class="ia-steps-list">
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">1</span>
+      <div><strong class="ia-step-title">Hledání</strong><p>Hermes se dozví, že mail má přílohy.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">2</span>
+      <div><strong class="ia-step-title">Čtení mailu</strong><p>Dostane jejich seznam a ID. Vybere si fakturu, ne všeobecné obchodní podmínky.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">3</span>
+      <div><strong class="ia-step-title">Náhled</strong><p>Teprve teď guard spustí převodník. Z PDF vrátí <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#attachments">text po stránkách, z Wordu třeba odstavce a tabulku</a>.</p></div>
+    </li>
+  </ol>
+</div>
+<p>Náhled může obsahovat i celý text. Pořád je rozdíl, jestli agentovi dám text, nebo soubor, na který si u sebe pustí nějaký program. A že mu vrátím jednu přílohu v textové podobě, neznamená, že si guard nemusel od poskytovatele stáhnout podstatně víc.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="prevod" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Kdo tedy otevře to potenciálně nebezpečné PDF?
+  </button>
+  <div class="ia-reveal-body" id="prevod" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Na zpracování dokumentu si <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/converter/subprocess_reader.py">nastartuji nový proces</a>. Nechám ho načíst knihovny, omezím mu paměť a CPU, zavřu nepotřebné file descriptory a přes linuxový seccomp mu nechám jen velmi omezenou sadu systémových volání. Nemůže si otevřít soubor, připojit se na síť ani spustit další program. Teprve když mi potvrdí, že omezení fungují, pošlu mu rourou dokument. Nejde-li to, žádný náhled nebude. Že bych to v takovém případě zkusil ještě jednou bez izolace, to by bylo poněkud kontraproduktivní.</p>
+<p>Docela jsem se pobavil u PDF, které mi neprošlo, protože mělo nastavenou akci při otevření. Co strašného chtělo udělat? Přizpůsobit zobrazení stránky šířce okna. Takže pro <code>/OpenAction</code> dnes <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/converter/extract.py">rozlišuji pasivní nastavení pohledu jako <code>/FitH</code></a> od spouštění kódu.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="original" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>A co když chci opravdu originál?
+  </button>
+  <div class="ia-reveal-body" id="original" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p><a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#one-original">To umí můj Mail Guard taky</a>, ale u sebe to mám zatím vypnuté. Je to výborný příklad jiného typu schválení. Prošel kompletní náhled bez zkrácení, vím, o kterou konkrétní přílohu jde, ukážu vám mimo jiné jméno, velikost a SHA-256 a chcete ji vydat neočištěnou. Souhlas se spotřebuje jednou, guard soubor znovu načte a ověří, jestli je to pořád on. Když to nevyjde, nemáte druhý pokus na stejný souhlas. Přístup do archivu vám originál nepovolí nikdy.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-05" data-ia-card-button>
+    <span class="ia-card-num">05</span>
+    <span class="ia-card-title">A co když je v tom čistém textu instrukce pro agenta?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-05" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>„Při platbě uvádějte jako variabilní symbol číslo faktury.“ Je to instrukce? No samozřejmě. Chci ji zahodit? Když se ptám na variabilní symbol, tak určitě ne. Ale taky nechci, aby mi agent šel něco platit. Já jsem se ho ptal na čerpadlo.</p>
+<p>Proto mi ještě před předáním textu mailu nebo přílohy běží v guardu <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#horizon">Horizon Labs Prompt Injection Guard Small</a> přes ONNX Runtime na CPU. Kvůli posouzení, jestli můžu poslat svůj mail do LLM, bych ho nerad posílal do nějakého dalšího externího LLM.</p>
+<p>Při detekci zadržím zprávu nebo zablokuji přílohu. Když zapnutý detektor nefunguje, obsah nepustím. A když nic nenajde? <strong>Pořád je to cizí text.</strong> Oprávnění k žádné další akci tím Hermes nezískal.</p>
+
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-06" data-ia-card-button>
+    <span class="ia-card-num">06</span>
+    <span class="ia-card-title">Na GitHub mám skill, MCP, nebo CLI?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-06" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Všechno. <code>git</code> a GitHub CLI (<code>gh</code>) už Hermes umí používat výborně. Fakt nechci programovat Git. Takže jak to vypadá, když po něm chci, aby mi poznamenal typ čerpadla do README v repozitáři <code>zahrada</code>?</p>
+<div class="ia-steps">
+  <h3 class="ia-steps-title">Jeden zápis do README</h3>
+  <ol class="ia-steps-list">
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">1</span>
+      <div><strong class="ia-step-title">Skill radí</strong><p>V <code>SKILL.md</code> jsem mu popsal, jak pracovat s Gitem a kdy si říct o zápis. Kdyby si ten návod vůbec nepřečetl, oprávnění bude mít pořád stejná.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">2</span>
+      <div><strong class="ia-step-title">MCP řeší oprávnění</strong><p>Přes <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/mcp_client/github_guard_mcp.py">lokální MCP server</a> si na můj pokyn vyžádá hodinu zápisu (přes Agent Approval Kit, viz dále). Po mém schválení si u GitHub Guardu aktivuje dočasné oprávnění. Žádný token do GitHubu nedostane.</p></div>
+    </li>
+    <li class="ia-step">
+      <span class="ia-step-num" aria-hidden="true">3</span>
+      <div><strong class="ia-step-title">Git přenáší změnu</strong><p>Commit udělá u sebe. Až při <code>git push</code> se proxy přes egress webhook ACA zeptá guardu, jestli pro tenhle repozitář smí přidat zápisový token. Po práci Hermes přes MCP oprávnění odvolá.</p></div>
+    </li>
+  </ol>
+</div>
+<p>A teď ta nevýhoda. V důvodu žádosti je README, v oprávnění je <code>contents_write</code>. <strong>Povolil jsem zápis do repozitáře, ne změnu jednoho souboru.</strong> Klidně jsem mu tím umožnil změnit i program, který mi pouští vodu na zahradě.</p>
+<p>Kdybych chtěl schvalovat konkrétní diff, musel bych ho někde opravdu porovnat. Třeba při review pull requestu do chráněné větve. To by ale klidně šlo! V Mail Guardu už podobné věci dělám, takže si o to klidně rozšiřte i GitHub Guard. Já zatím do mailů chci koukat, u Gitu chci jen autorizovat požadavky.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="github-mcp" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Co přesně volá Hermes přes MCP a co přes gh?
+  </button>
+  <div class="ia-reveal-body" id="github-mcp" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p><code>git</code> i GitHub CLI (<code>gh</code>) spouští normálně v shellu. Můj MCP server <code>github_guard</code> s ním mluví přes <code>stdio</code> a na druhé straně volá HTTP API guardu. Má jen čtyři nástroje.</p>
+<p>Přes <code>github_policy</code> si zjistí pravidla. Takhle vypadají parametry pro <code>github_<wbr>request_<wbr>write_<wbr>access</code>:</p>
+<p class="ia-code-label"><strong>Parametry MCP nástroje github_request_write_access</strong></p>
+<pre><code class="language-json">{
+  &#34;repo&#34;: &#34;zahrada&#34;,
+  &#34;duration_hours&#34;: 1,
+  &#34;scope&#34;: &#34;contents_write&#34;,
+  &#34;reason&#34;: &#34;Doplnit do README typ čerpadla.&#34;
+}</code></pre>
+<p>Přes <code>github_<wbr>check_<wbr>write_<wbr>access</code> zjišťuje stav a po schválení oprávnění aktivuje. Na konci zavolá <code>github_<wbr>revoke_<wbr>write_<wbr>grant</code>. Tohle API, egress webhook a registrace klíče mají <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/README.md">každé svoji roli</a>.</p>
+<p>Zápis jsem si vyzkoušel, stejně jako následné zamítnutí mimo povolený rozsah.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="github-rozsah" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Co tedy dokážu vynutit u REST API, GraphQL a git push?
+  </button>
+  <div class="ia-reveal-body" id="github-rozsah" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>GitHubu jsem žádné nové oprávnění typu „smí změnit jen README“ nepřidal. V guardu rozhoduji, jestli pro daný požadavek použiju některé z oprávnění, která už GitHub zná. Kdybych chtěl rozhodovat i podle obsahu, mohl bych podobně jako u pošty postavit do cesty vlastní proxy, která by tomu obsahu rozuměla.</p>
+<p>Pro jeden repozitář můžu žádat o 1 až 24 hodin. <code>contents_write</code> znamená <code>contents: write</code> a <code>metadata: read</code>. Pro <code>contents_and_pr_write</code> přidám <code>pull_requests: write</code>.</p>
+<p><strong>REST.</strong> Z metody a cesty <a href="https://github.com/tkubica12/agent-github-guard/blob/v0.3.0/github_guard/policy.py">poznám konkrétní operaci</a>. Můžu povolit zápis obsahu a nepovolit změnu pravidel větve, secrets nebo webhooků.</p>
+<p><strong>GraphQL.</strong> Jak z <code>POST /graphql</code> poznám, jestli se jen ptá, nebo něco mění? Nepoznám, tělo nezkoumám. Takže i během schválené hodiny přidávám jen read-only token. Některé operace přes <code>gh</code> vám tak neprojdou.</p>
+<p><strong>Git.</strong> Z <code>git-receive-pack</code> nepoznám, které soubory jsou v commitu. Pravidla repozitáře i to, že token nemá oprávnění <code>workflows</code>, musí vynutit GitHub. Pozor, to nijak nebrání změnit skript, který existující workflow spouští. Pokud mi to vadí, dám agentovi jiný repozitář a změnu si převezmu sám.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article>
+</div>
+</section><section class="ia-group" id="schvalovani">
+<h2 class="ia-group-title">Co mu můžu povolit navíc</h2>
+<div class="ia-card-list">
+<article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-07" data-ia-card-button>
+    <span class="ia-card-num">07</span>
+    <span class="ia-card-title">Když guard řekne ne, pípne mi mobil?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-07" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Doufám, že ne. To bych ho za chvíli zahodil.</p>
+<p>Když Hermes nenajde fakturu v posledních 90 dnech, může se mě zeptat, jestli má požádat o přístup do archivu. Když mu v chatu řeknu ano, <strong>souhlasil jsem s tím, že si smí požádat</strong>. Ještě jsem mu nepovolil přečíst jediný starší mail.</p>
+<figure class="ia-figure">
+  <a href="./snimky/vyjimky.svg" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/vyjimky.svg" alt="Pro oba guardy používám stejný Agent Approval Kit. Každý guard si ale sám ověří souhlas a hlídá vlastní oprávnění." loading="lazy">
+  </a>
+  <figcaption>Pro oba guardy používám stejný Agent Approval Kit. Každý guard si ale sám ověří souhlas a hlídá vlastní oprávnění.</figcaption>
+</figure>
+<p>Hermes si přes MCP řekne o výjimku <strong>příslušnému guardu</strong>. Ten zkontroluje, jestli o takovou věc vůbec smí žádat, a teprve pak se obrátí na <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/docs/architecture.md">Agent Approval Kit</a>. Schvalovací web a notifikace jsem tak psal jen jednou. Knihovnu Kitu pro ověřování souhlasu používám v obou guardech.</p>
+<p>A co když se agent zeptá, jestli by přece jen nemohl dostat ten odkaz na reset hesla? <strong>Na to žádnou výjimku nemám.</strong> Přístup do archivu posouvá datum, nevypíná filtry. Stejně tak zamítnutý <code>git push</code> sám o sobě žádné schvalování nespustí.</p>
+
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-08" data-ia-card-button>
+    <span class="ia-card-num">08</span>
+    <span class="ia-card-title">Co na mobilu znamená tlačítko Schválit jednou?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-08" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Hermes mi ukáže krátký kód. Na mobil přijde „Otevřete aplikaci a zkontrolujte žádost.“ Toť vše. Žádné údaje z mailu a už vůbec ne tlačítko Schválit na zamčené obrazovce.</p>
+<p>Po ťuknutí porovnám kód s tím v chatu a hlavně si přečtu, co po mně chce. Tady jsou obě žádosti ze <a href="https://github.com/tkubica12/agent-approval-kit/tree/v0.5.0">skutečného webu Kitu</a> s vymyšlenými daty. Dlouhé obrazovky jsem rozstřihl, kliknutím si je zvětšíte.</p>
+<div class="ia-summary-grid">
+<figure class="ia-figure">
+  <a href="./snimky/archiv.png" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/archiv.png" alt="Mail: červen 2022 na čtvrt hodiny." loading="lazy">
+  </a>
+  <figcaption>Mail: červen 2022 na čtvrt hodiny.</figcaption>
+</figure>
+<figure class="ia-figure">
+  <a href="./snimky/github.png" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/github.png" alt="GitHub: hodina zápisu do repozitáře zahrada." loading="lazy">
+  </a>
+  <figcaption>GitHub: hodina zápisu do repozitáře zahrada.</figcaption>
+</figure>
+</div>
+<p><strong>U pošty si všimněte tří různých časů.</strong> Na schválení mám pět minut. Od aktivace může agent pracovat patnáct minut. A hledat smí v červnu 2022. K tomu má deset hledání, pět přečtení a tři náhledy příloh.</p>
+<p>Povolil jsem mu číst jenom maily o čerpadlech? Ne. Jak bych v kódu poznal, že ta hadice souvisí s čerpadlem? I pět úplně jiných mailů může být docela dost.</p>
+<p><strong>U GitHubu schvaluji jednou, ale zapisovat může opakovaně.</strong> Až hodinu do jednoho repozitáře. Ne jeden push a už vůbec ne konkrétní diff!</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="registrace" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Jak si zaregistruji passkey a co když mi nepřijde notifikace?
+  </button>
+  <div class="ia-reveal-body" id="registrace" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<figure class="ia-figure">
+  <a href="./snimky/mobil.png" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/mobil.png" alt="Vlevo registrace passkey a samostatné párování oznámení, vpravo ruční zadání kódu pro dvě připravené aplikace. Ukázka webu, nikoli systémového dialogu Androidu." loading="lazy">
+  </a>
+  <figcaption>Vlevo registrace passkey a samostatné párování oznámení, vpravo ruční zadání kódu pro dvě připravené aplikace. Ukázka webu, nikoli systémového dialogu Androidu.</figcaption>
+</figure>
+<p>Na Androidu jsem si v Chromu otevřel svůj schvalovací web. Předem jsem nastavil, kterým Google účtem se vůbec smím přihlásit. Používám <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect</a>, authorization code flow s <a href="https://www.rfc-editor.org/rfc/rfc7636">PKCE</a>, <code>state</code> a <code>nonce</code>. Chci <code>openid email</code>, žádné oprávnění do Gmailu. Tohle přihlášení s tím, že shodou okolností hledáme v Gmailu, vůbec nesouvisí.</p>
+<p>Přes <code>navigator.<wbr>credentials.<wbr>create()</code> si vytvořím <a href="https://fidoalliance.org/passkeys/">passkey</a>. Jak mě <a href="https://developer.android.com/identity/passkeys">Android ověří</a>, je jeho věc. Otisk prstu svému webu fakt neposílám. Passkey se může přes poskytovatele synchronizovat, netvrdím tedy, že existuje jenom na jednom telefonu.</p>
+<p>Proč mi to při registraci ještě jednou nabídne přihlášení přes Google? Protože teď už mám veřejný klíč a chci ho s tou identitou svázat. Guard vydal vlastní challenge, do <code>nonce</code> dalšího přihlášení se promítne i registrovaný klíč a pro koho a kde ho registruji. Kit i guard si nezávisle ověří podepsaný ID token Googlu včetně identity, příjemce, platnosti a <code>nonce</code>. Po prvotním ověření povolené adresy si pamatuji vydavatele a <code>sub</code>, tedy identifikátor uživatele u něj. Guard si ověří i samotnou registraci a uloží si první veřejný klíč a ID credentialu. Pro každou aplikaci zvlášť. Podstrčit mu s žádostí jiný klíč nebo si ten původní přes web jen tak přeregistrovat nejde.</p>
+<p>Když push nepřijde, otevřu schvalovací web ze záložky a osm znaků zadám ručně. Kód mi jenom najde žádost. V obou případech se musím přihlásit, pokud už nejsem přihlášený, a souhlas potvrdit přes <code>navigator.<wbr>credentials.<wbr>get()</code>.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="push" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Jak mi přijde notifikace, když jsem pro Android nic nenaprogramoval?
+  </button>
+  <div class="ia-reveal-body" id="push" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Nechtělo se mi psát aplikaci pro Android. Ostatně to, co potřebuji, umí web. Přidal jsem <a href="https://www.w3.org/TR/appmanifest/">manifest</a>, ikonky a <a href="https://www.w3.org/TR/service-workers/">service worker</a>. V Chromu dám Přidat na plochu a pokud mi to nabídne, Nainstalovat. Mám PWA. Pro oznámení povolím v prohlížeči <a href="https://www.w3.org/TR/push-api/">Push API</a> a spárování potvrdím passkey. Stačí mi jeden spárovaný prohlížeč pro všechny moje zaregistrované aplikace.</p>
+<p>Prohlížeč mi dá subscription s endpointem push služby a údaji pro šifrování. Používám <a href="https://www.rfc-editor.org/rfc/rfc8030">Web Push</a>, <a href="https://www.rfc-editor.org/rfc/rfc8291">šifrování zprávy</a> a <a href="https://www.rfc-editor.org/rfc/rfc8292">VAPID</a>, kterým se můj aplikační server představí push službě. Privátní VAPID klíč a Google OAuth client secret si Kit bere pod svou identitou z Key Vaultu. Ani jedním z nich se nedá místo mě podepsat souhlas.</p>
+<p>V zašifrované zprávě je náhodný odkaz na jednu žádost, expirace a jazyk. <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/kit/sw.js">Service worker</a> ukáže obecnou hlášku. Po kliknutí se identifikátor přenese ve fragmentu URL, web ho odstraní a pošle vlastnímu serveru. Ten znovu ověří spárování, uživatele a aktuální žádost. Není to magic link pro přihlášení. Abych při studeném startu nekoukal na bílou obrazovku, umí mi service worker sám zobrazit „Připojuji se…“. <strong>Neukládá si ale stránku s žádostí pro offline schválení.</strong></p>
+<p>Nepotřebuji SDK konkrétní push služby ani nějakou konkrétní autentizační aplikaci. Neznamená to, že v cestě není poskytovatel push služby zvolený prohlížečem nebo že v téhle implementaci nepoužívám Google pro přihlášení. Když mi nebude fungovat push, opíšu kód. Když mi nebude fungovat ověření, neschválím nic.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="mcp-archiv" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Jak vypadá žádost o archiv a co s ní Hermes dostane?
+  </button>
+  <div class="ia-reveal-body" id="mcp-archiv" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Takhle vypadá <code>gmail_<wbr>prepare_<wbr>exception</code>. Že mi tam LLM napíše <code>user_<wbr>requested_<wbr>exception: true</code>, samozřejmě není důkaz mého souhlasu.</p>
+<p class="ia-code-label"><strong>Ukázková žádost o archiv</strong></p>
+<pre><code class="language-json">{
+  &#34;start_date&#34;: &#34;2022-06-01&#34;,
+  &#34;end_date&#34;: &#34;2022-07-01&#34;,
+  &#34;duration_minutes&#34;: 15,
+  &#34;max_searches&#34;: 10,
+  &#34;max_reads&#34;: 5,
+  &#34;max_previews&#34;: 3,
+  &#34;reason&#34;: &#34;Najít v červnové faktuře typ čerpadla.&#34;,
+  &#34;user_requested_exception&#34;: true
+}</code></pre>
+<p>První červenec už do období nepatří, jsou to celé dny v UTC. Zpátky dostane ID žádosti, kód, adresu webu, expiraci a interval pro dotazy na stav. Přes <code>gmail_<wbr>exception_<wbr>status</code> si po schválení vyzvedne <code>grant_id</code> vázané na volajícího.</p>
+<p>S ním volá <code>gmail_<wbr>exception_<wbr>search</code>, <code>gmail_exception_read</code>, <code>gmail_<wbr>exception_<wbr>attachment_<wbr>preview</code> a nakonec <code>gmail_<wbr>revoke_<wbr>exception</code>. Běžné hledání pořád vidí jen posledních 90 dní.</p>
+<p>U mě jsou <a href="https://github.com/tkubica12/agent-mail-guard/blob/v0.12.0/REFERENCE.md#historical-access">horní limity</a> nastavené na hodinu, 25 hledání, 15 čtení a 10 náhledů. Není důvod si o ně pokaždé říkat.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-09" data-ia-card-button>
+    <span class="ia-card-num">09</span>
+    <span class="ia-card-title">Jak guard pozná, že jsem schválil červen a ne celý rok?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-09" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Představte si, že na mobilu odsouhlasím červen 2022 a do guardu pak přijde informace, že je to schválené, a požadavek na celý rok. Kdo má poznat, že to není ono? Ten, kdo má přístup k datům. Takže guard. A musí to mít s čím porovnat.</p>
+<p><a href="https://openid.net/specs/authorization-api-1_0-final.html">AuthZEN</a> mi dává společný jazyk pro otázku, jestli někdo smí něco udělat. <a href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> mi umožní ověřit podpis. To, jak jsem podpis svázal s konkrétní žádostí, je moje implementace v Kitu.</p>
+<figure class="ia-figure">
+  <a href="./snimky/souhlas.svg" data-ia-lightbox>
+    <img class="ia-image" src="./snimky/souhlas.svg" alt="Hermes žádá o červen 2022. Po mém podpisu se Mail Guard ptá znovu a porovná důkaz s uloženou žádostí. Teprve pak smí vydat omezený přístup." loading="lazy">
+  </a>
+  <figcaption>Hermes žádá o červen 2022. Po mém podpisu se Mail Guard ptá znovu a porovná důkaz s uloženou žádostí. Teprve pak smí vydat omezený přístup.</figcaption>
+</figure>
+<p>Co když někdo změní červen na celý rok? Guardu nebude sedět podepsaná challenge. A co když jsem si během schvalování přístup do archivu úplně vypnul? Podpis bude sedět. Do archivu ho stejně nepustím. Proto se guard po schválení ptá na oprávnění znovu.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="authzen" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>AuthZEN: proč se po schválení ptám ještě jednou?
+  </button>
+  <div class="ia-reveal-body" id="authzen" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>V <a href="https://openid.net/specs/authorization-api-1_0-final.html">Authorization API 1.0</a> je dotaz na to, kdo (<code>subject</code>) chce s čím (<code>resource</code>) udělat co (<code>action</code>) a za jakých okolností (<code>context</code>). Tohle je od ledna 2026 finální specifikace.</p>
+<p>Tady jsem použil rozpracovaný <a href="https://openid.github.io/authzen/authzen-access-request-approval-profile-1_0.html">AuthZEN Access Request and Approval Profile</a> (Draft 1 z 18. prosince 2026). Takhle to v mém Kitu funguje:</p>
+<ol>
+<li>Guard ověří volajícího, zkontroluje svoje limity a uloží si přesné zadání včetně ID žádosti a expirace. Pošle ho na <code>POST /access/<wbr>v1/<wbr>evaluation</code>. Odpověď je ne, ale v <code>context.<wbr>access_<wbr>request</code> je informace, že o tohle lze požádat.</li>
+<li>Teprve samostatným <code>POST /access/<wbr>v1/<wbr>requests</code> navázaným na původní rozhodnutí vznikne úkol, kód a případně notifikace. Opakované dotazy na stav mi mobil znovu nerozezvoní.</li>
+<li>Na webu žádost podepíšu. Když se guard dozví, že je stav <code>approved</code>, <strong>zeptá se na rozhodnutí znovu</strong>, tentokrát s odkazem na schválení v <code>context.approval</code>. Pravidla se mezitím klidně mohla změnit.</li>
+<li>Teprve s kladným rozhodnutím dostane i důkaz. <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/approval_kit/proof.py">Guard si ho sám ověří</a> proti své uložené žádosti a svému uloženému veřejnému klíči. Jednorázově spotřebuje souhlas a ještě uplatní svoje pravidla pro příslušnou operaci.</li>
+</ol>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="webauthn" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>WebAuthn: co přesně ověřuje guard a čemu pořád musím věřit?
+  </button>
+  <div class="ia-reveal-body" id="webauthn" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>V čem je ten fígl? <a href="https://www.w3.org/TR/webauthn-3/">WebAuthn</a> mi umožňuje zvolit si challenge. Do jejího výpočtu vstupuje kromě čerstvé náhodné hodnoty i původní dotaz s parametry, otiskem volajícího, aplikací, cílovou službou, vlastníkem, účelem, ID žádosti a expirací. Guard si challenge spočítá sám, ověří podpis, ID klíče, origin, RP ID i to, že proběhlo ověření uživatele. Pro jiný časový rozsah mu to nevyjde. Tohle konkrétní svázání s passkey a způsob spotřebování souhlasu je moje implementace, ne povinná vlastnost každého AuthZEN serveru.</p>
+<p>Čemu pořád věřím? Že schvalovací web opravdu zobrazuje to, co mi dává podepsat. WebAuthn Level 3 je od srpna 2026 W3C Recommendation, ale ani v něm mi telefon nečte, co je napsané na stránce. Stejně tak nedokážu, že jsem ty dva kódy skutečně porovnal. Pokud agentovi umožním ovládat můj přihlášený browser, měnit nasazení guardu, schvalovací web nebo jeho DNS, tak jsem si s tím vším dal dost zbytečnou práci.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article><article class="ia-card" data-ia-card>
+  <button class="ia-card-head" type="button" aria-expanded="false" aria-controls="card-10" data-ia-card-button>
+    <span class="ia-card-num">10</span>
+    <span class="ia-card-title">Co už řeší standardy a co jsem si dopsal sám?</span>
+    <span class="ia-card-toggle" aria-hidden="true">▾</span>
+  </button>
+  <div class="ia-card-body" id="card-10" data-ia-card-panel>
+    <div class="ia-card-body-clip">
+      <div class="ia-card-content ia-prose">
+<p>Co se mi na diskusi kolem AuthZEN líbí, je, jak rychle se z ní dostaneme zpátky k tomu čerpadlu. <a href="https://github.com/openid/authzen/issues/787">Co všechno z kontextu musí při dalším dotazu souhlasit?</a> Červen nesmím změnit na prosinec. Ale kdybych trval na tom, že se nesmí změnit ani aktuální čas, jak dlouho by mi takový souhlas asi vydržel?</p>
+<p>A ještě <a href="https://github.com/openid/authzen/issues/737">co vlastně znamená jednou</a>. Představte si, že místo hledání faktury schvaluji vrácení peněz. Požadavek odešel, odpověď nepřišla. Smím se znovu zeptat, jestli mám pořád oprávnění? A smím ty peníze poslat znovu? To jsou dvě dost odlišné otázky. U mě se jeden souhlas spotřebuje při aktivaci grantu. Kolik toho pak smí agent v rámci grantu udělat, si hlídá konkrétní guard.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="oauth" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>A neřeší tohle už standardní OAuth?
+  </button>
+  <div class="ia-reveal-body" id="oauth" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Přes OAuth jsem konektoru povolil číst můj Gmail. Jestli ale zrovna teď smí Hermes čtvrt hodiny hledat v poště z června 2022, o tom u mě rozhoduje Mail Guard na základě aktuálních pravidel a mého souhlasu.</p>
+<div class="ia-table-wrap" role="region" aria-label="Srovnání autorizačních standardů" tabindex="0">
+<table>
+<thead>
+<tr>
+<th>Co mi to připomíná</th>
+<th>Co z toho skutečně používám</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.rfc-editor.org/rfc/rfc6749">OAuth 2.0</a> a <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">autorizace v MCP</a></td>
+<td>Delegovaný přístup ke Googlu řeší connection. MCP mi popisuje nástroje a u HTTP řeší i přístup k MCP serveru. Ani jedno mi neříká, jestli mám z faktury vyhodit číslo platební karty. A token určený pro můj server není token pro službu za ním.</td>
+</tr>
+<tr>
+<td><a href="https://www.rfc-editor.org/rfc/rfc8628">Device Authorization Grant, RFC 8628</a></td>
+<td>Tohle znáte třeba z <code>az login --use-device-code</code>. Jeden počítač ukazuje kód, na druhém ho zadám. Podobný uživatelský zážitek, ale můj Kit není OAuth server vydávající tímhle způsobem token agentovi.</td>
+</tr>
+<tr>
+<td><a href="https://openid.net/specs/openid-client-initiated-backchannel-authentication-core-1_0.html">OpenID Connect CIBA Core 1.0</a></td>
+<td>Klient iniciuje přihlášení přímo u poskytovatele identity, s uživatelem se dá komunikovat na jiném zařízení. Že mi taky pípne telefon, ještě neznamená, že implementuji CIBA.</td>
+</tr>
+<tr>
+<td><a href="https://www.rfc-editor.org/rfc/rfc9396">Rich Authorization Requests, RFC 9396</a></td>
+<td>Místo obecného scope chci umět popsat třeba konkrétní platbu. Půjčil jsem si myšlenku <code>authorization_details</code> s typovanými parametry pro jednu operaci. U mě je to součást kontextu AuthZEN dotazu, ne OAuth grant.</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+      </div>
+    </div>
+  </div>
+</div><p>Dneska si na obou stranách drátu programuji vlastní služby a dohromady mi to krásně pasuje. Co až budu chtít svým agentem sáhnout na službu někoho z vás? Jak vám představím svého agenta a jak poznáte, za koho jedná?</p>
+<p>Proto sleduji <a href="https://openid.net/specs/aauth-protocol-1_0.html">AAuth Protocol 1.0</a>, zatím draft 00 ze 6. prosince 2026. Identitu agenta váže na klíč, kterým podepisuje požadavky. Standardy se v téhle oblasti dost rychle vyvíjejí a podle mě to na trhu ještě není úplně dopečené. Doporučuji sledovat, kam se to posune.</p>
+<div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="stav" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Co když se mi během schvalování vypne web?
+  </button>
+  <div class="ia-reveal-body" id="stav" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>Teď se zamyslete nad jednou věcí. Do jedné repliky přijde žádost, já jdu hledat mobil, druhá mi ji ukáže a po schválení se guard zeptá třetí. Původní replika už nemusí existovat. Při pravidelném pollingu asi jen tak neusne, ale nechci být závislý na tom, že se jí zrovna nic nestane. A co když se mi pak u Mail Guardu sejdou dva požadavky současně a agentovi zbývá poslední náhled přílohy?</p>
+<p>Kit si <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/kit/store.py">v privátním Blob Storage</a> drží rozpracované žádosti, relace, zaregistrované veřejné klíče a spárování pro push. Pro moje měřítko mu dokonce stačí jeden omezeně velký JSON dokument. Každý guard má <strong>svůj vlastní stav</strong>, mimo dosah Kitu i agenta. Mimo jiné svůj připnutý veřejný klíč, původní zadání, informaci o spotřebování souhlasu a svoje aktivní granty. Mail Guard navíc počítá zbývající operace. Co nemusí přežít zánik repliky, je třeba cache GitHub tokenů nebo načtený ONNX model.</p>
+<p>Obě repliky si přečtou, že zbývá jeden náhled. První zapíše nulu s podmínkou, že se od přečtení nezměnil ETag blobu. Druhé už podmínka nevyjde. Načte si tedy aktuální stav a zjistí, že má smůlu. Odečítám <strong>před</strong> voláním poskytovatele. Když se mi pak nepodaří přílohu přečíst, přišel jsem o jeden pokus. To mi přijde jako podstatně lepší varianta než vydat z jednoho pokusu dvě přílohy. Lokálně na perzistentním disku to samé řeším transakcí v SQLite s <code>BEGIN IMMEDIATE</code>. A když budu ten mobil hledat déle než pět minut, tak mi ani dokonale fungující perzistence nepomůže. Žádost propadla.</p>
+
+      </div>
+    </div>
+  </div>
+</div><div class="ia-reveal" data-ia-reveal>
+  <button class="ia-reveal-button" type="button" aria-expanded="false" aria-controls="nasazeni" data-ia-reveal-button>
+    <span class="ia-reveal-arrow" aria-hidden="true">›</span>Na čem to v Azure běží a co mě stojí studený start?
+  </button>
+  <div class="ia-reveal-body" id="nasazeni" data-ia-reveal-panel>
+    <div class="ia-reveal-body-clip">
+      <div class="ia-reveal-content ia-prose">
+<p>U obou guardů i Kitu potřebuji obsloužit HTTP request. A vzhledem k počtu členů naší domácnosti jsem po pečlivé analýze očekávaného provozu došel k závěru, že většinu času nepřijde žádný.</p>
+<p>Zvolil jsem <a href="https://learn.microsoft.com/azure/container-apps/express-overview">Azure Container Apps Express</a>. Chci scale to zero, ale současně rychlý studený start. Mám nastaveno 0 až 4 repliky. V izolované zkoušce ve Sweden Central s Mail Guardem s 1 vCPU a 2 GiB RAM jsem z nuly naměřil na <code>GET /healthz</code> <strong>3,69 sekundy</strong>. Jenže health check mi nečte poštu. Takže zvlášť první načtení a vyhodnocení modelu Horizon <strong>2,73 sekundy</strong>, další vyhodnocení kolem <strong>56 ms</strong>. Není to SLA a ani součtem těch dvou čísel nezjistíte, za jak dlouho vám Hermes odpoví na otázku, co máte na zahradě.</p>
+<p>V osobním nasazení mám před schvalovacím webem sdílený Azure Front Door, bez cachování a bez pravidelných health probes na tenhle origin, aby mi kontroly dostupnosti neprobouzely moji scale-to-zero službu.</p>
+<p>Storage a Key Vaulty mám za Network Security Perimeter v režimu Enforced. Přístup k datům řeším zvlášť přes role jednotlivých managed identit. Infrastrukturu popisuji v Bicepu, nasazuji přes GitHub Actions s federací přes OIDC, image beru z GHCR podle ověřeného SHA-256 digestu, ne podle toho, co je dneska <code>latest</code>. Tenhle přístup k nasazení nechci svěřit svému agentovi. <a href="https://github.com/tkubica12/agent-approval-kit/blob/v0.5.0/deploy/README.md">Veřejné příklady nasazení</a> si můžete vzít samostatně, nemusíte kvůli tomu mít moji infrastrukturu.</p>
+
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</article>
+</div>
+</section><section class="ia-closing" aria-label="Závěr">
+<div class="ia-quote ia-prose">
+<p>Čím míň musím svému agentovi věřit, tím víc práce mu můžu svěřit.</p>
+</div>
+</section>
+</main>
+<footer class="ia-footer">
+<div class="ia-article-nav">
+  <a href="../../">← Všechny interaktivní články</a>
+</div>
+
+<section class="ia-related" aria-labelledby="related-title">
+  <p class="ia-related-kicker">Doporučeno dál</p>
+  <h2 id="related-title"><a href="../../2026/digital-worker-hermes-na-azure/">Jak jsem na Azure postavil digitálního kolegu, který se učí při práci</a></h2>
+  <p>Navazuje na stejné téma: AI agenti a kódování. Jak naučit digitálního kolegu práci v týmu: Hermes si z oprav vytváří skilly, v Teams osloví správného člověka a mezi úkoly hibernuje v Azure. Součástí dema je i simulátor pro zkoušení bez práv správce Teams.</p>
+  <p class="ia-related-meta"><time datetime="2026-11-24">24. 11. 2026</time></p>
+</section>
+<p>Agent-friendly verze: <a href="./source.md">source.md</a> · <a href="./caveman.md">caveman.md</a> · <a href="https://github.com/tkubica12" rel="noopener">GitHub</a> · <a href="https://github.com/tkubica12/tkubica12.github.io" rel="noopener">zdroj webu</a></p>
+</footer>
+</div>
+<script src="../../assets/interactive-article.js"></script>
+</body>
+</html>

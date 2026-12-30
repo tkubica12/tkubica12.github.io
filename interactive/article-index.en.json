@@ -63,6 +63,32 @@
   ],
   "articles": [
     {
+      "slug": "hermes-guardy-a-schvalovani-na-mobilu",
+      "year": 2026,
+      "date": "2026-12-30",
+      "title": "How I let Hermes read my email and write to GitHub: AuthZEN and a passkey on my phone",
+      "eyebrow": "Personal agents on Azure",
+      "subtitle": "Why did I write my own API for email but let Hermes use plain old git for GitHub? And how do I give it 15 minutes to search four-year-old email from my phone when I don’t even trust the container it runs in?",
+      "url": "/en/2026/hermes-guardy-a-schvalovani-na-mobilu/",
+      "summary": "How to let an agent find an invoice without giving it the PIN to my parcel locker. Mail Guard filters responses, GitHub Guard decides which writes to allow, and I approve exceptions with a passkey outside the agent’s container.",
+      "labels": [
+        "Hermes",
+        "MCP",
+        "GitHub",
+        "Azure Container Apps Sandboxes",
+        "AuthZEN",
+        "WebAuthn",
+        "passkey"
+      ],
+      "themes": [
+        "ai-agenti-a-kodovani",
+        "osobni-ai-workflow"
+      ],
+      "source_slug": "hermes-guardy-a-schvalovani-na-mobilu",
+      "translated_from_hash": "3b1cf5e9f5a4fa652e1d6b46a5395995f3a888a6fdc7a3b5aabbd0a506052376",
+      "translation_status": "current"
+    },
+    {
       "slug": "vanocni-tokeny-a-budoucnost-software",
       "year": 2026,
       "date": "2026-12-23",

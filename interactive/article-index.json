@@ -63,6 +63,29 @@
   ],
   "articles": [
     {
+      "slug": "hermes-guardy-a-schvalovani-na-mobilu",
+      "year": 2026,
+      "date": "2026-12-30",
+      "title": "Jak jsem u Hermese řešil přístup k mailům a zápis na GitHub: AuthZEN a passkey v mobilu",
+      "eyebrow": "Osobní agenti v Azure",
+      "subtitle": "Proč si kvůli mailu píšu vlastní API, ale na GitHub nechám Hermese používat obyčejný git? A jak mu z mobilu povolím na čtvrt hodiny číst čtyři roky starou poštu, když nevěřím ani kontejneru, ve kterém běží?",
+      "url": "/2026/hermes-guardy-a-schvalovani-na-mobilu/",
+      "summary": "Jak nechat agenta najít fakturu, ale neprozradit mu PIN k boxu. Mail Guard filtruje odpovědi, GitHub Guard rozhoduje o zápisu a výjimky schvaluji přes passkey mimo kontejner agenta.",
+      "labels": [
+        "Hermes",
+        "MCP",
+        "GitHub",
+        "Azure Container Apps Sandboxes",
+        "AuthZEN",
+        "WebAuthn",
+        "passkey"
+      ],
+      "themes": [
+        "ai-agenti-a-kodovani",
+        "osobni-ai-workflow"
+      ]
+    },
+    {
       "slug": "vanocni-tokeny-a-budoucnost-software",
       "year": 2026,
       "date": "2026-12-23",

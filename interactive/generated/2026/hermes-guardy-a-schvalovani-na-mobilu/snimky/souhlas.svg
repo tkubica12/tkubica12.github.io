@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="830" viewBox="0 0 960 830" role="img" aria-labelledby="title desc" lang="cs">
+  <title id="title">Od žádosti o červen 2022 k omezenému přístupu na 15 minut</title>
+  <desc id="desc">Hermes požádá Mail Guard o čtení archivu. Kit nejprve zamítne přístup s možností požádat o výjimku. Po založení žádosti porovnám kód a podepíšu souhlas přes passkey na mobilu. Guard si vyžádá nové rozhodnutí, ověří důkaz proti původní žádosti a vrátí agentovi identifikátor časově omezeného grantu.</desc>
+  <defs>
+    <style>
+      text{font:21px "Segoe UI",Aptos,Arial,sans-serif;fill:#172b42;text-anchor:middle}
+      .bg{fill:#f8fafc}.mobile{fill:#eaf3fb}.check{fill:#ddf4ed;stroke:#81b9ab}
+      .name{font-size:23px;font-weight:700;fill:white}.role{font-size:18px;fill:#c9ddf1}
+      .step{font-size:17px;font-weight:700;letter-spacing:1.1px;fill:#455e77;text-anchor:start}
+      .note{font-size:20px;fill:#415971}.aside{font-size:20px;fill:#415971;text-anchor:start}.important{font-weight:700;fill:#075da9}
+      .yes{font-weight:700;fill:#086858}.lane{stroke:#afc1d3;stroke-width:2;stroke-dasharray:5 7}
+      .line{stroke:#4879a7;stroke-width:2.5;marker-end:url(#arrow)}
+      .return{stroke:#087965;stroke-width:2.5;marker-end:url(#answer)}
+      .packet{opacity:0;fill:none;stroke:#0969da;stroke-width:8;stroke-linecap:round;stroke-dasharray:24 320;stroke-dashoffset:30}
+      .signed{stroke:#087965}
+      @media (prefers-color-scheme:dark){
+        text{fill:#f0f6fc}.bg{fill:#161b22}.mobile{fill:#142430}.lane{stroke:#506578}
+        .note,.aside,.step{fill:#c9d1d9}.important{fill:#79bcff}.yes{fill:#61dfb8}
+        .line{stroke:#7c9dc0}.return{stroke:#4fa18b}.packet{stroke:#58a6ff}.signed{stroke:#5be5bb}
+        #arrow path{fill:#7c9dc0}#answer path{fill:#4fa18b}.check{fill:#112b24;stroke:#37896e}.tick{stroke:#61dfb8}
+      }
+      @media screen and (prefers-reduced-motion:no-preference){
+        .packet{opacity:1;animation:travel 11s linear infinite}
+        #m2{animation-delay:1s}#m3{animation-delay:2s}#m4{animation-delay:3s}
+        #m5{animation-delay:4s}#m6{animation-delay:5.6s}#m7{animation-delay:6.6s}
+        #m8{animation-delay:7.6s}#m9{animation-delay:9.2s}
+      }
+      @keyframes travel{0%{stroke-dashoffset:30}8%,100%{stroke-dashoffset:-245}}
+    </style>
+    <path id="travel" d="M0 0H234"/>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4879a7"/></marker>
+    <marker id="answer" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#087965"/></marker>
+  </defs>
+  <rect width="960" height="830" class="bg"/>
+  <rect x="0" y="0" width="960" height="102" fill="#142e49"/>
+  <path d="M220 20v62M480 20v62M740 20v62" stroke="#527291"/>
+  <text x="90" y="45" class="name">Hermes</text><text x="90" y="74" class="role">žádá</text>
+  <text x="350" y="45" class="name">Mail Guard</text><text x="350" y="74" class="role">vynucuje pravidla</text>
+  <text x="610" y="45" class="name">Approval Kit</text><text x="610" y="74" class="role">řídí schvalování</text>
+  <text x="870" y="45" class="name">Můj mobil</text><text x="870" y="74" class="role">passkey</text>
+  <rect x="0" y="301" width="960" height="221" class="mobile"/>
+  <rect x="310" y="102" width="80" height="699" fill="#0969da" opacity=".045"/>
+  <path class="lane" d="M90 102V801M350 102V801M610 102V690M870 102V512"/>
+
+  <text x="220" y="145" class="important">Červen 2022 na 15 min</text>
+  <g transform="translate(98 161)"><path class="line" d="M0 0H244"/><use href="#travel" class="packet"/></g>
+  <text x="480" y="204">Smí číst archiv?</text>
+  <g transform="translate(358 220)"><path class="line" d="M0 0H244"/><use href="#travel" id="m2" class="packet"/></g>
+  <text x="480" y="262" class="important">Ne. Lze požádat.</text>
+  <g transform="translate(602 278) scale(-1 1)"><path class="line" d="M0 0H244"/><use href="#travel" id="m3" class="packet"/></g>
+  <text x="658" y="197" class="step">01 / AUTHZEN</text>
+  <text x="658" y="229" class="aside">Guard si uloží rozsah</text>
+  <text x="658" y="258" class="aside">původní žádosti.</text>
+
+  <text x="480" y="341">Založ žádost</text>
+  <g transform="translate(358 357)"><path class="line" d="M0 0H244"/><use href="#travel" id="m4" class="packet"/></g>
+  <text x="740" y="404">Notifikace</text>
+  <g transform="translate(618 420)"><path class="line" d="M0 0H244"/><use href="#travel" id="m5" class="packet"/></g>
+  <text x="740" y="473" class="yes">Podpis přes passkey</text>
+  <g transform="translate(862 489) scale(-1 1)"><path class="return" d="M0 0H244"/><use href="#travel" id="m6" class="packet signed"/></g>
+  <text x="119" y="353" class="step">02 / WEBAUTHN</text>
+  <text x="119" y="386" class="aside">Na mobilu porovnám</text>
+  <text x="119" y="413" class="aside">kód a zkontroluji</text>
+  <text x="119" y="440" class="aside">měsíc, čas i limity.</text>
+
+  <text x="480" y="566">Nové vyhodnocení</text>
+  <g transform="translate(358 582)"><path class="line" d="M0 0H244"/><use href="#travel" id="m7" class="packet"/></g>
+  <text x="480" y="630" class="yes">Ano + důkaz</text>
+  <g transform="translate(602 646) scale(-1 1)"><path class="return" d="M0 0H244"/><use href="#travel" id="m8" class="packet signed"/></g>
+  <text x="658" y="566" class="step">03 / AUTHZEN</text>
+  <text x="658" y="598" class="aside">Platí současná pravidla.</text>
+  <text x="658" y="626" class="aside">Samotné „schváleno“</text>
+  <text x="658" y="654" class="aside">nestačí.</text>
+  <rect x="172" y="681" width="575" height="56" rx="12" class="check"/>
+  <path class="tick" d="m204 708 8 8 16-18" fill="none" stroke="#087965" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <text x="476" y="716" class="yes">Guard ověří podpis a shodu se žádostí</text>
+  <text x="220" y="775" class="yes">ID grantu na 15 min</text>
+  <g transform="translate(342 791) scale(-1 1)"><path class="return" d="M0 0H244"/><use href="#travel" id="m9" class="packet signed"/></g>
+  <text x="645" y="791" class="note">10 hledání · 5 čtení · 3 náhledy příloh</text>
+</svg>
